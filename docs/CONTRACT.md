@@ -4,6 +4,12 @@ Approved scope: Decky native UI, >=50 distinct series catalog with honest capabi
 
 ## Backend RPC (async wrappers in main.py; service implementation synchronous)
 
+`set_language(language)` -> `{ok:true,data:'zh'|'en'}`. Available before service initialization.
+The frontend resolves the Steam console language and awaits this acknowledgement before mounting
+data panels. Chinese locales select the preserved Chinese text; every other/unknown locale selects
+English. The shared backend locale affects presentation only, including background-worker messages.
+Existing method arguments, data identities, protocol values, and operational permissions are unchanged.
+
 `get_status()` -> `{version, platform_supported, auth: Auth, jobs: Job[], handler: Handler, error: string|null}`
 
 `list_games()` -> `Game[]`; all catalog entries, installed flags and capability levels. `get_game(game_id)` -> `{game: Game, mods: Mod[], recovery_error: string|null}`.

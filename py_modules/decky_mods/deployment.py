@@ -11,6 +11,7 @@ from pathlib import Path
 from .database import Database
 from .errors import ModsError
 from .gamefs import GameFiles, fingerprint
+from .i18n import tr
 from .layers import effective_files
 from .objects import Objects
 from .paths import private_directory, relative_path
@@ -30,7 +31,7 @@ class Deployment:
         if state is not None:
             if any(state["fingerprint"][key] != actual[key] for key in ("path", "device", "inode")):
                 if state["mods"]:
-                    raise ModsError("游戏版本或目录发生变化，请先恢复旧安装记录再重新导入")
+                    raise ModsError(tr("游戏版本或目录发生变化，请先恢复旧安装记录再重新导入"))
                 state = None
             elif state is not None:
                 state = {**state, "fingerprint": actual}
@@ -45,9 +46,9 @@ class Deployment:
 
     def _check(self, game: dict) -> None:
         if game.get("updating"):
-            raise ModsError("Steam 正在更新或验证游戏，请等待完成后再修改 MOD")
+            raise ModsError(tr("Steam 正在更新或验证游戏，请等待完成后再修改 MOD"))
         if game.get("running"):
-            raise ModsError("游戏正在运行，请先退出游戏再修改 MOD")
+            raise ModsError(tr("游戏正在运行，请先退出游戏再修改 MOD"))
 
     def prepare(
         self, game: dict, name: str, extracted: Path, mapping: dict, identity: dict | None = None
@@ -57,7 +58,7 @@ class Deployment:
             self.recover(game)
             state = self._state(game)
             if not isinstance(name, str) or not name.strip() or len(name) > 120:
-                raise ModsError("MOD 名称须为 1～120 个字符")
+                raise ModsError(tr("MOD 名称须为 1～120 个字符"))
             files = []
             seen: set[str] = set()
             for entry in mapping["files"]:
@@ -68,9 +69,9 @@ class Deployment:
                     or not path.is_file()
                     or not path.resolve().is_relative_to(extracted.resolve())
                 ):
-                    raise ModsError("解包文件不在私有 staging 内")
+                    raise ModsError(tr("解包文件不在私有 staging 内"))
                 if target.casefold() in seen:
-                    raise ModsError("MOD 内含重复目标文件")
+                    raise ModsError(tr("MOD 内含重复目标文件"))
                 seen.add(target.casefold())
                 descriptor = os.open(path, os.O_RDONLY | os.O_NOFOLLOW)
                 with os.fdopen(descriptor, "rb") as stream:
@@ -104,7 +105,7 @@ class Deployment:
                 and previous_names[file["target"].casefold()] != file["target"]
                 for file in files
             ):
-                raise ModsError("MOD 与已管理文件存在大小写冲突，请统一文件名后重试")
+                raise ModsError(tr("MOD 与已管理文件存在大小写冲突，请统一文件名后重试"))
             game_files = GameFiles(game, self.objects, expected=state["fingerprint"])
             desired = effective_files(game, state, [*state["mods"], mod])
             conflicts = sorted(
@@ -114,7 +115,9 @@ class Deployment:
                 and game_files.hash(target) != digest
                 and state["managed"].get(target) != digest
             )
-            blocked = mapping.get("blocked_reason") or (None if files else "没有已适配的 MOD 文件")
+            blocked = mapping.get("blocked_reason") or (
+                None if files else tr("没有已适配的 MOD 文件")
+            )
             plan = {
                 "id": uuid.uuid4().hex,
                 "game_id": game["id"],
@@ -159,17 +162,17 @@ class Deployment:
 
     def install(self, game: dict, plan_id: str, allow_conflicts: bool = False) -> dict:
         if type(allow_conflicts) is not bool:
-            raise ModsError("覆盖确认必须为布尔值")
+            raise ModsError(tr("覆盖确认必须为布尔值"))
         with self.lock:
             self._check(game)
             self.recover(game)
             plan = self.db.plan(plan_id)
             if plan["game_id"] != game["id"] or plan["fingerprint"] != fingerprint(game):
-                raise ModsError("游戏或版本变化，请重新生成安装预览")
+                raise ModsError(tr("游戏或版本变化，请重新生成安装预览"))
             if not plan["can_install"]:
                 raise ModsError(plan["blocked_reason"])
             if plan["conflicts"] and not allow_conflicts:
-                raise ModsError("目标存在覆盖冲突，请在预览中确认")
+                raise ModsError(tr("目标存在覆盖冲突，请在预览中确认"))
             state = self._state(game)
             mod = plan["mod"]
             self._apply(
@@ -184,13 +187,13 @@ class Deployment:
 
     def set_enabled(self, game: dict, mod_id: str, enabled: bool) -> None:
         if type(enabled) is not bool:
-            raise ModsError("启用状态必须为布尔值")
+            raise ModsError(tr("启用状态必须为布尔值"))
         with self.lock:
             self._check(game)
             self.recover(game)
             state = self._state(game)
             if not any(mod["id"] == mod_id for mod in state["mods"]):
-                raise ModsError("MOD 记录不存在，请刷新")
+                raise ModsError(tr("MOD 记录不存在，请刷新"))
             mods = [
                 {**mod, "enabled": enabled} if mod["id"] == mod_id else mod for mod in state["mods"]
             ]
@@ -202,7 +205,7 @@ class Deployment:
             self.recover(game)
             state = self._state(game)
             if not any(mod["id"] == mod_id for mod in state["mods"]):
-                raise ModsError("MOD 记录不存在，请刷新")
+                raise ModsError(tr("MOD 记录不存在，请刷新"))
             self._apply(
                 game,
                 state,
@@ -223,10 +226,10 @@ class Deployment:
         game_files = GameFiles(game, self.objects, expected=state["fingerprint"])
         for target, expected in (expected_targets or {}).items():
             if game_files.hash(target) != expected:
-                raise ModsError("准备修改的配置被外部修改，已保留新内容")
+                raise ModsError(tr("准备修改的配置被外部修改，已保留新内容"))
         for target, expected in state["deployed"].items():
             if game_files.hash(target) != expected:
-                raise ModsError("游戏文件已被外部修改，存在冲突；未覆盖或删除新文件")
+                raise ModsError(tr("游戏文件已被外部修改，存在冲突；未覆盖或删除新文件"))
         desired = effective_files(game, state, mods)
         baseline, modes = dict(state["baseline"]), dict(state["modes"])
         for target in desired:
@@ -237,9 +240,9 @@ class Deployment:
                     and target in expected_targets
                     and digest != expected_targets[target]
                 ):
-                    raise ModsError("配置在备份时被外部修改，已保留新内容")
+                    raise ModsError(tr("配置在备份时被外部修改，已保留新内容"))
                 if digest is not None and digest != desired[target] and not allow_conflicts:
-                    raise ModsError("目标文件发生覆盖冲突，请重新预览并确认")
+                    raise ModsError(tr("目标文件发生覆盖冲突，请重新预览并确认"))
                 baseline[target], modes[target] = digest, mode
         all_targets = set(baseline) | set(state["deployed"]) | set(desired)
         operation_id = uuid.uuid4().hex
@@ -249,7 +252,7 @@ class Deployment:
             # value here must never silently adopt a concurrent Steam update.
             before = state["deployed"].get(target, baseline.get(target))
             if game_files.hash(target) != before:
-                raise ModsError("游戏文件在备份后被外部修改，已保留现状；请重新预览")
+                raise ModsError(tr("游戏文件在备份后被外部修改，已保留现状；请重新预览"))
             after = desired.get(target, baseline.get(target))
             if before != after:
                 if after:
@@ -267,7 +270,7 @@ class Deployment:
             self.objects.path(step["after"]).stat().st_size for step in steps if step["after"]
         )
         if shutil.disk_usage(game["path"]).free < required + 8 * 1024**2:
-            raise ModsError("游戏所在磁盘空间不足，未开始部署")
+            raise ModsError(tr("游戏所在磁盘空间不足，未开始部署"))
         retained = {
             file["target"] for mod in mods for file in mod["files"] if file["kind"] != "re_pak"
         } | set(desired)
@@ -301,9 +304,9 @@ class Deployment:
             except Exception as recovery:
                 self.db.failed_recovery(operation)
                 raise ModsError(
-                    "操作未完成，自动恢复遇到外部修改；已保留备份，请先恢复"
+                    tr("操作未完成，自动恢复遇到外部修改；已保留备份，请先恢复")
                 ) from recovery
-            raise ModsError("部署失败，已恢复操作前文件；请检查磁盘和权限") from error
+            raise ModsError(tr("部署失败，已恢复操作前文件；请检查磁盘和权限")) from error
 
     def _rollback(self, game: dict, operation: dict) -> None:
         game_files = GameFiles(game, self.objects, expected=operation["fingerprint"])
@@ -315,7 +318,7 @@ class Deployment:
         for step in operation["steps"]:
             actual = game_files.hash(step["target"])
             if actual not in (step["before"], step["after"]):
-                raise ModsError("恢复目标被外部修改，已保留现状和备份")
+                raise ModsError(tr("恢复目标被外部修改，已保留现状和备份"))
             for temporary in (step["temp"], step["temp"] + "_r"):
                 digest = game_files.temp_hash(step["target"], temporary)
                 if digest is not None and digest not in (step["before"], step["after"]):
@@ -323,12 +326,12 @@ class Deployment:
                     # staging file is safe only while the deployed file remains.
                     unchanged = step["after"] if temporary.endswith("_r") else step["before"]
                     if actual != unchanged:
-                        raise ModsError("中断操作留下外部修改的原文件，恢复前需解决冲突")
+                        raise ModsError(tr("中断操作留下外部修改的原文件，恢复前需解决冲突"))
                     quarantine.append((step, temporary, digest))
         for step, temporary, digest in quarantine:
             retained = game_files.retain_temp(step["target"], temporary)
             if retained != digest:
-                raise ModsError("恢复临时文件读取中发生变化，已保留")
+                raise ModsError(tr("恢复临时文件读取中发生变化，已保留"))
             operation = {
                 **operation,
                 "quarantined": [
@@ -341,7 +344,7 @@ class Deployment:
         for step in reversed(operation["steps"]):
             actual = game_files.hash(step["target"])
             if actual not in (step["before"], step["after"]):
-                raise ModsError("恢复目标被外部修改，已保留现状和备份")
+                raise ModsError(tr("恢复目标被外部修改，已保留现状和备份"))
             if actual != step["before"]:
                 game_files.clean_temp(
                     step["target"], step["temp"] + "_r", {step["before"], step["after"]}
@@ -361,9 +364,9 @@ class Deployment:
             self._check(game)
             for operation in self.db.pending(game["id"]):
                 if operation["fingerprint"] != fingerprint(game):
-                    raise ModsError("未完成操作需要原游戏目录和版本，请插回原存储设备再恢复")
+                    raise ModsError(tr("未完成操作需要原游戏目录和版本，请插回原存储设备再恢复"))
                 try:
                     self._rollback(game, operation)
                 except Exception as error:
                     self.db.failed_recovery(operation)
-                    raise ModsError("恢复被外部修改阻止，已保留文件和备份") from error
+                    raise ModsError(tr("恢复被外部修改阻止，已保留文件和备份")) from error

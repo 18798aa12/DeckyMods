@@ -7,6 +7,7 @@ import re
 from pathlib import Path, PurePosixPath
 
 from .errors import ModsError
+from .i18n import data_text, tr
 
 _IDENT = re.compile(r"[a-z0-9][a-z0-9-]{0,79}\Z")
 _ADAPTERS = {"catalog", "ue_pak", "reframework", "re_legacy"}
@@ -92,6 +93,8 @@ def load_catalog(plugin_dir: Path) -> list[dict]:
                 raise ValueError("missing PAK destination")
         if len(series) < 50:
             raise ValueError("fewer than 50 distinct series")
+        for item in items:
+            item["requirements"] = [data_text(value) for value in item["requirements"]]
         return items
     except (OSError, UnicodeError, ValueError, TypeError) as exc:
-        raise ModsError("游戏适配目录损坏，请重新安装插件") from exc
+        raise ModsError(tr("游戏适配目录损坏，请重新安装插件")) from exc

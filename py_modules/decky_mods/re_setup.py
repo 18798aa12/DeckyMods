@@ -12,6 +12,7 @@ from pathlib import Path
 
 from .deployment import Deployment
 from .errors import ModsError
+from .i18n import tr
 from .paths import private_directory
 
 CONFIG_NAME = "re2_fw_config.txt"
@@ -34,33 +35,33 @@ def _read_file(path: Path, maximum: int = 512 * 1024) -> bytes | None:
         with os.fdopen(descriptor, "rb") as stream:
             info = os.fstat(stream.fileno())
             if not stat.S_ISREG(info.st_mode) or info.st_size > maximum:
-                raise ModsError("前置配置不是普通文件或过大，请手动核对")
+                raise ModsError(tr("前置配置不是普通文件或过大，请手动核对"))
             return stream.read(maximum + 1)
     except FileNotFoundError:
         return None
     except OSError as error:
-        raise ModsError("无法安全读取前置配置，请检查链接和权限") from error
+        raise ModsError(tr("无法安全读取前置配置，请检查链接和权限")) from error
 
 
 def config_document(root: Path) -> tuple[bytes, str, dict[str, bool]]:
     payload = _read_file(root / CONFIG_NAME)
     if payload is None:
-        raise ModsError("请先安装匹配的 REFramework 并运行一次游戏，生成前置配置")
+        raise ModsError(tr("请先安装匹配的 REFramework 并运行一次游戏，生成前置配置"))
     try:
         text = payload.decode("utf-8-sig")
     except UnicodeError as error:
-        raise ModsError("REFramework 配置编码无效，请手动检查") from error
+        raise ModsError(tr("REFramework 配置编码无效，请手动检查")) from error
     if "\x00" in text:
-        raise ModsError("REFramework 配置包含空字符")
+        raise ModsError(tr("REFramework 配置包含空字符"))
     flags: dict[str, bool] = {}
     for line in text.splitlines():
         if line.strip() and not line.lstrip().startswith(("#", ";")) and "=" not in line:
-            raise ModsError("REFramework 配置格式无效，请手动检查")
+            raise ModsError(tr("REFramework 配置格式无效，请手动检查"))
         key, separator, value = line.partition("=")
         key = key.strip()
         if separator and key in {LOOSE_KEY, PAK_KEY}:
             if key in flags or value.strip().lower() not in {"true", "false"}:
-                raise ModsError("REFramework 配置存在重复或无效的资源加载选项")
+                raise ModsError(tr("REFramework 配置存在重复或无效的资源加载选项"))
             flags[key] = value.strip().lower() == "true"
     return payload, text, flags
 
@@ -97,7 +98,7 @@ def _runtime(root: Path) -> dict:
     except FileNotFoundError:
         pass
     except OSError as error:
-        raise ModsError("上次运行日志无法安全读取，请检查权限") from error
+        raise ModsError(tr("上次运行日志无法安全读取，请检查权限")) from error
     return result
 
 
@@ -127,17 +128,19 @@ def inspect_resident(game: dict) -> dict:
     )
     if runtime["runtime_tdb"] == _LEGACY_TDB.get(game.get("id")) and runtime["runtime_tdb"]:
         warnings.append(
-            "上次日志为旧非 RT 分支，需要该分支的旧版 REFramework，不能使用当前通用版。"
+            tr("上次日志为旧非 RT 分支，需要该分支的旧版 REFramework，不能使用当前通用版。")
         )
     if supported:
-        warnings.append("日志只证明上次运行情况；游戏或 MOD 更新后仍须核对作者的版本与前置要求。")
+        warnings.append(
+            tr("日志只证明上次运行情况；游戏或 MOD 更新后仍须核对作者的版本与前置要求。")
+        )
     try:
         loader = modern and stat.S_ISREG((root / "dinput8.dll").lstat().st_mode)
     except OSError:
         loader = False
     return {
         "supported": bool(supported),
-        "family": "RE Engine / REFramework" if modern else "旧引擎资源替换",
+        "family": "RE Engine / REFramework" if modern else tr("旧引擎资源替换"),
         "build_id": game.get("build_id"),
         **runtime,
         "loader_present": bool(loader),
@@ -174,12 +177,12 @@ class RESettings:
             or any(key not in {LOOSE_KEY, PAK_KEY} for key in requirements)
             or (PAK_KEY in requirements and game["id"] != "residentevilrequiem")
         ):
-            raise ModsError("此游戏的前置配置要求尚未适配")
+            raise ModsError(tr("此游戏的前置配置要求尚未适配"))
         self.engine._check(game)
         self.engine.recover(game)
         payload, text, flags = config_document(Path(game["path"]))
         if not self.status(game)["loader_present"]:
-            raise ModsError("请先安装匹配的官方 REFramework 加载器")
+            raise ModsError(tr("请先安装匹配的官方 REFramework 加载器"))
         if all(flags.get(key) for key in requirements):
             return self.status(game)
         newline = "\r\n" if "\r\n" in text else "\n"
@@ -205,7 +208,7 @@ class RESettings:
         with self.engine.lock, tempfile.TemporaryDirectory(dir=self.directory) as staging:
             # Compare with the immutable bytes inspected, before prepare captures a baseline.
             if _read_file(Path(game["path"]) / CONFIG_NAME) != payload:
-                raise ModsError("前置配置被外部修改，请重新检查")
+                raise ModsError(tr("前置配置被外部修改，请重新检查"))
             source = Path(staging) / CONFIG_NAME
             source.write_bytes(encoded)
             mapping = {
@@ -215,7 +218,7 @@ class RESettings:
                 "requirements": [],
                 "blocked_reason": None,
             }
-            plan = self.engine.prepare(game, "REFramework 资源加载设置", Path(staging), mapping)
+            plan = self.engine.prepare(game, tr("REFramework 资源加载设置"), Path(staging), mapping)
             self.engine.install(game, plan["id"], allow_conflicts=True)
         return self.status(game)
 

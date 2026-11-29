@@ -8,6 +8,7 @@ from pathlib import Path
 from urllib.parse import urlsplit
 
 from .errors import ModsError
+from .i18n import data_text, tr
 from .profile_install import HANDLERS
 
 _IDENT = re.compile(r"[a-z0-9][a-z0-9-]{0,79}\Z")
@@ -39,31 +40,37 @@ _PROFILE_APPS = {
 }
 _PROFILE_INFO = {
     "smapi": (
-        "SMAPI 单个 MOD / Content Pack",
-        "Mods/<manifest 所在目录>",
-        "必须已有匹配游戏版本的 SMAPI；安装预览列出清单声明的框架、依赖与最低版本，请先确认。",
+        tr("SMAPI 单个 MOD / Content Pack"),
+        tr("Mods/<manifest 所在目录>"),
+        tr("必须已有匹配游戏版本的 SMAPI；安装预览列出清单声明的框架、依赖与最低版本，请先确认。"),
     ),
     "cyberpunk_archive": (
-        "Cyberpunk archive 资源",
+        tr("Cyberpunk archive 资源"),
         "archive/pc/mod",
-        "仅 .archive 和配套 .archive.xl；XL 需要作者指定的 ArchiveXL。"
-        "REDmod、CET、RED4ext 另用专用工具。",
+        tr(
+            "仅 .archive 和配套 .archive.xl；XL 需要作者指定的 "
+            "ArchiveXL。REDmod、CET、RED4ext 另用专用工具。"
+        ),
     ),
     "witcher3_mods": (
-        "巫师 3 标准 Mods 资源",
+        tr("巫师 3 标准 Mods 资源"),
         "Mods/mod*/content",
-        "请先确认 Classic 1.32 / Next-Gen 4.x / Remastered 5.x；不合并脚本、配置或 DLC。",
+        tr("请先确认 Classic 1.32 / Next-Gen 4.x / Remastered 5.x；不合并脚本、配置或 DLC。"),
     ),
     "bethesda_data": (
-        "Bethesda 标准 Data 资源",
+        tr("Bethesda 标准 Data 资源"),
         "Data",
-        "不执行 FOMOD、安装脚本扩展器或自动修改插件载入顺序；ESP/ESM/ESL 与游戏运行时必须匹配。",
+        tr(
+            "不执行 FOMOD、安装脚本扩展器或自动修改插件载入顺序；ESP/ESM/ESL 与游戏运行时必须匹配。"
+        ),
     ),
     "bepinex_plugins": (
-        "BepInEx 完整 plugins 目录",
+        tr("BepInEx 完整 plugins 目录"),
         "BepInEx/plugins",
-        "必须已有匹配 Mono/IL2CPP、5/6 代及平台架构的 BepInEx；"
-        "检测到 core 文件仅代表存在，不代表版本兼容。",
+        tr(
+            "必须已有匹配 Mono/IL2CPP、5/6 代及平台架构的 BepInEx；检测到 "
+            "core 文件仅代表存在，不代表版本兼容。"
+        ),
     ),
 }
 
@@ -143,11 +150,16 @@ class InstallGuides:
                         methods.append(
                             {
                                 "id": ident,
-                                "label": _text(method.get("label")),
-                                "versions": _strings(method.get("versions")),
-                                "format": _text(method.get("format")),
-                                "destination": _text(method.get("destination")),
-                                "requirements": _strings(method.get("requirements")),
+                                "label": data_text(_text(method.get("label"))),
+                                "versions": [
+                                    data_text(value) for value in _strings(method.get("versions"))
+                                ],
+                                "format": data_text(_text(method.get("format"))),
+                                "destination": data_text(_text(method.get("destination"))),
+                                "requirements": [
+                                    data_text(value)
+                                    for value in _strings(method.get("requirements"))
+                                ],
                                 "source_urls": _strings(method.get("source_urls"), urls=True),
                                 "can_install": False,
                                 "install_mode": None,
@@ -159,14 +171,16 @@ class InstallGuides:
                             "name": _text(item.get("name")),
                             "steam_app_ids": app_ids,
                             "checked_at": _text(item.get("checked_at", raw.get("checked_at"))),
-                            "notes": _strings(item.get("notes", [])),
+                            "notes": [
+                                data_text(value) for value in _strings(item.get("notes", []))
+                            ],
                             "sources": _strings(item.get("sources"), urls=True),
                             "methods": methods,
                         }
                     )
                 self._games = games
             except (OSError, ValueError, TypeError, AttributeError, UnicodeError, RecursionError):
-                raise ModsError("安装指南数据无法验证，请重新安装完整插件包") from None
+                raise ModsError(tr("安装指南数据无法验证，请重新安装完整插件包")) from None
             return self._games
 
     def for_game(self, game: dict) -> dict:
@@ -179,13 +193,15 @@ class InstallGuides:
             if item["game_id"] == game["id"] or apps.intersection(item["steam_app_ids"])
         ]
         if len(found) > 1:
-            raise ModsError("此游戏存在多个版本身份，请重新扫描后选择明确版本")
+            raise ModsError(tr("此游戏存在多个版本身份，请重新扫描后选择明确版本"))
         if not found:
             return {
                 "game_id": game["id"],
                 "name": game.get("name", game["id"]),
                 "checked_at": "",
-                "notes": ["此游戏尚无经过核实的安装指南；仅在作者明确要求时使用手动根目录安装。"],
+                "notes": [
+                    tr("此游戏尚无经过核实的安装指南；仅在作者明确要求时使用手动根目录安装。")
+                ],
                 "sources": [],
                 "methods": [],
             }
@@ -202,12 +218,12 @@ class InstallGuides:
                 {
                     "id": ident,
                     "label": label,
-                    "versions": ["须与下列原始指南及 MOD 作者的版本要求匹配"],
+                    "versions": [tr("须与下列原始指南及 MOD 作者的版本要求匹配")],
                     "format": handler,
                     "destination": destination,
                     "requirements": [
                         requirement,
-                        "只部署经过预览的文件；尚无该游戏的 Steam Deck 实机验证。",
+                        tr("只部署经过预览的文件；尚无该游戏的 Steam Deck 实机验证。"),
                     ],
                     "source_urls": list(result["sources"][:5]),
                     "can_install": True,
@@ -222,7 +238,7 @@ class InstallGuides:
             or not mode.startswith("method:")
             or not _IDENT.fullmatch(mode[7:])
         ):
-            raise ModsError("安装方案无效，请重新选择")
+            raise ModsError(tr("安装方案无效，请重新选择"))
         method = next(
             (
                 m
@@ -232,5 +248,5 @@ class InstallGuides:
             None,
         )
         if method is None or method["format"] not in HANDLERS:
-            raise ModsError("此方案不属于所选游戏，或需要使用外部工具")
+            raise ModsError(tr("此方案不属于所选游戏，或需要使用外部工具"))
         return method["format"]

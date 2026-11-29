@@ -4,6 +4,7 @@ import re
 from pathlib import Path
 
 from .errors import ModsError
+from .i18n import tr
 from .paths import relative_path
 
 
@@ -26,7 +27,7 @@ def effective_files(game: dict, state: dict, mods: list[dict]) -> dict[str, str]
             or not re.fullmatch(r"[a-zA-Z0-9_]+\.pak\.patch_", prefix)
             or padding not in (3,)
         ):
-            raise ModsError("此游戏的 PAK 版本或命名尚未适配")
+            raise ModsError(tr("此游戏的 PAK 版本或命名尚未适配"))
         pattern = re.compile(re.escape(prefix) + r"(\d{3})\.pak$", re.IGNORECASE)
         official = []
         for path in Path(game["path"]).iterdir():
@@ -35,10 +36,10 @@ def effective_files(game: dict, state: dict, mods: list[dict]) -> dict[str, str]
                 official.append(int(match[1]))
         start = max(official, default=0) + 1
         if start + len(paks) > 1000:
-            raise ModsError("RE PAK 补丁数量超过已适配范围")
+            raise ModsError(tr("RE PAK 补丁数量超过已适配范围"))
         for offset, file in enumerate(paks):
             name = f"{prefix}{start + offset:03}.pak"
             if name in result:
-                raise ModsError("PAK 与普通文件的目标冲突，请分别安装")
+                raise ModsError(tr("PAK 与普通文件的目标冲突，请分别安装"))
             result[name] = file["hash"]
     return result

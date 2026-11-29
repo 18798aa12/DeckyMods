@@ -7,6 +7,8 @@ import re
 import stat
 from pathlib import Path, PurePosixPath
 
+from .i18n import tr
+
 CONFIG_NAME = "re2_fw_config.txt"
 LOOSE_KEY = "LooseFileLoader_Enabled"
 PAK_DIRECTORY_KEY = "IntegrityCheckBypass_LoadPakDirectory"
@@ -23,8 +25,8 @@ _BRANCH_GAMES = {"residentevil22019", "residentevil32020", "residentevil7"}
 _ANCHORS = {"reframework", "natives", "pak_mods"}
 _INSTALLERS = {"fomod", "tslpatchdata"}
 _EXECUTABLES = {".exe", ".bat", ".cmd", ".ps1", ".sh", ".msi", ".com", ".scr", ".lnk"}
-_SETUP = "插件会检查并合并 WINEDLLOVERRIDES 的 dinput8 参数；请查看游戏的“启动项”状态"
-_VALIDATION = "已验证安装结构；尚未在 Steam Deck 游戏内验证，游戏更新后需要匹配新版 MOD。"
+_SETUP = tr("插件会检查并合并 WINEDLLOVERRIDES 的 dinput8 参数；请查看游戏的“启动项”状态")
+_VALIDATION = tr("已验证安装结构；尚未在 Steam Deck 游戏内验证，游戏更新后需要匹配新版 MOD。")
 
 
 def _blocked(reason: str, requirements: list[str]) -> dict:
@@ -115,7 +117,7 @@ def plan_re_engine(game: dict, paths: list[PurePosixPath], root: Path) -> dict:
     requirements = list(dict.fromkeys([*game["requirements"], _SETUP]))
     if not _regular(root / "dinput8.dll"):
         return _blocked(
-            "请先安装匹配游戏版本的官方 REFramework，再检查启动项并运行一次游戏", requirements
+            tr("请先安装匹配游戏版本的官方 REFramework，再检查启动项并运行一次游戏"), requirements
         )
     config = game.get("adapter_config", {})
     result: list[dict] = []
@@ -131,10 +133,10 @@ def plan_re_engine(game: dict, paths: list[PurePosixPath], root: Path) -> dict:
             or not lowered
             or any(part in {".", ".."} or "\\" in part or "\x00" in part for part in path.parts)
         ):
-            return _blocked("MOD 包包含不安全路径", requirements)
+            return _blocked(tr("MOD 包包含不安全路径"), requirements)
         if any(part in _INSTALLERS for part in lowered):
             return _blocked(
-                "此包包含安装器或可选安装脚本，请先选择作者提供的单一手动安装版本", requirements
+                tr("此包包含安装器或可选安装脚本，请先选择作者提供的单一手动安装版本"), requirements
             )
         anchor = next((index for index, part in enumerate(lowered) if part in _ANCHORS), None)
         if anchor is not None:
@@ -143,29 +145,31 @@ def plan_re_engine(game: dict, paths: list[PurePosixPath], root: Path) -> dict:
             if kind == "reframework":
                 if len(lowered) <= anchor + 2 or lowered[anchor + 1] not in {"autorun", "plugins"}:
                     return _blocked(
-                        "REFramework 包仅支持 autorun 脚本和 plugins DLL 目录", requirements
+                        tr("REFramework 包仅支持 autorun 脚本和 plugins DLL 目录"), requirements
                     )
                 if lowered[anchor + 1] == "plugins" and path.suffix.casefold() != ".dll":
-                    return _blocked("REFramework plugins 目录仅支持 DLL 插件", requirements)
+                    return _blocked(tr("REFramework plugins 目录仅支持 DLL 插件"), requirements)
                 if path.suffix.casefold() in _EXECUTABLES:
-                    return _blocked("脚本包包含外部安装程序，请按作者说明安装", requirements)
+                    return _blocked(tr("脚本包包含外部安装程序，请按作者说明安装"), requirements)
                 target = PurePosixPath(
                     "reframework", lowered[anchor + 1], *path.parts[anchor + 2 :]
                 )
             elif kind == "natives":
                 if game["id"] not in _MODERN_RE:
-                    return _blocked("此游戏的 natives 资源格式尚未完成专用适配", requirements)
+                    return _blocked(tr("此游戏的 natives 资源格式尚未完成专用适配"), requirements)
                 target = _native_path(path, anchor)
                 if target is None:
-                    return _blocked("natives 资源包目录不完整或包含不支持的安装文件", requirements)
+                    return _blocked(
+                        tr("natives 资源包目录不完整或包含不支持的安装文件"), requirements
+                    )
                 native_variants.add(lowered[anchor + 1])
             else:
                 if game["id"] != "residentevilrequiem":
                     return _blocked(
-                        "此游戏未确认支持 pak_mods 目录，不能套用 RE9 加载方式", requirements
+                        tr("此游戏未确认支持 pak_mods 目录，不能套用 RE9 加载方式"), requirements
                     )
                 if len(lowered) <= anchor + 1 or path.suffix != ".pak":
-                    return _blocked("pak_mods 目录仅支持以小写 .pak 结尾的资源包", requirements)
+                    return _blocked(tr("pak_mods 目录仅支持以小写 .pak 结尾的资源包"), requirements)
                 target = PurePosixPath("pak_mods", *path.parts[anchor + 1 :])
                 directory_packs += 1
             result.append({"source": str(path), "target": str(target)})
@@ -177,50 +181,59 @@ def plan_re_engine(game: dict, paths: list[PurePosixPath], root: Path) -> dict:
             else:
                 prefix = config.get("re_pak_prefix")
                 if not prefix or not re.fullmatch(re.escape(prefix) + r"[0-9]{3}\.pak", path.name):
-                    return _blocked("此 PAK 名称与已适配的游戏补丁格式不匹配", requirements)
+                    return _blocked(tr("此 PAK 名称与已适配的游戏补丁格式不匹配"), requirements)
                 if not _regular(root / config["re_base_pak"]):
-                    return _blocked("未找到匹配的原版 PAK，不能确认游戏归档兼容性", requirements)
+                    return _blocked(
+                        tr("未找到匹配的原版 PAK，不能确认游戏归档兼容性"), requirements
+                    )
                 patch_packs += 1
                 result.append({"source": str(path), "target": path.name, "kind": "re_pak"})
         else:
             metadata.append(path)
     if not result:
-        return _blocked("未找到支持的 REFramework MOD 文件", requirements)
+        return _blocked(tr("未找到支持的 REFramework MOD 文件"), requirements)
     if len(wrappers) != 1 or len(native_variants) > 1 or patch_packs > 1:
-        return _blocked("MOD 包包含多个可选目录或互斥版本，请单独导入所需版本", requirements)
+        return _blocked(tr("MOD 包包含多个可选目录或互斥版本，请单独导入所需版本"), requirements)
     wrapper = next(iter(wrappers))
     if any(not _outer_metadata(path, wrapper) for path in metadata):
-        return _blocked("此包包含未适配的根目录文件或安装器，不能自动覆盖游戏根目录", requirements)
+        return _blocked(
+            tr("此包包含未适配的根目录文件或安装器，不能自动覆盖游戏根目录"), requirements
+        )
     targets = [item["target"].casefold() for item in result]
     if len(targets) != len(set(targets)):
-        return _blocked("MOD 包包含重复部署文件", requirements)
+        return _blocked(tr("MOD 包包含重复部署文件"), requirements)
     needed = ([LOOSE_KEY] if native_variants or directory_packs else []) + (
         [PAK_DIRECTORY_KEY] if directory_packs else []
     )
     status = config_status(root) if needed else None
     if status is not None and not status["valid"]:
         return _blocked(
-            f"资源 MOD 需要有效的 {CONFIG_NAME}；请先运行一次匹配的 REFramework，"
-            "配置重复、损坏或链接文件需先修复",
+            tr(
+                (
+                    "资源 MOD 需要有效的 {v0}；请先运行一次匹配的 "
+                    "REFramework，配置重复、损坏或链接文件需先修复"
+                ),
+                v0=CONFIG_NAME,
+            ),
             requirements,
         )
     missing = [key for key in needed if not status["flags"].get(key)] if status else []
     warnings = [
         _VALIDATION,
-        "检测到加载器文件不代表运行成功；请确认其来自官方 REFramework 且匹配当前游戏版本。",
+        tr("检测到加载器文件不代表运行成功；请确认其来自官方 REFramework 且匹配当前游戏版本。"),
     ]
     if missing:
-        warnings.append("确认安装时将自动准备资源加载设置，并备份原配置。")
+        warnings.append(tr("确认安装时将自动准备资源加载设置，并备份原配置。"))
     if game["id"] in _BRANCH_GAMES:
         warnings.append(
-            "此 MOD 必须匹配 RT / 非 RT 游戏分支；目录名称不能证明版本兼容，请核对作者说明。"
+            tr("此 MOD 必须匹配 RT / 非 RT 游戏分支；目录名称不能证明版本兼容，请核对作者说明。")
         )
     if directory_packs:
         warnings.append(
-            "RE9 PAK 需要支持 PAK Directory Loading 的新版 REFramework；完全重启游戏后生效。"
+            tr("RE9 PAK 需要支持 PAK Directory Loading 的新版 REFramework；完全重启游戏后生效。")
         )
     if directory_packs and native_variants:
-        warnings.append("此包同时包含 PAK 和 natives 资源，二者覆盖优先级需以作者说明为准。")
+        warnings.append(tr("此包同时包含 PAK 和 natives 资源，二者覆盖优先级需以作者说明为准。"))
     return {
         "files": result,
         "warnings": warnings,

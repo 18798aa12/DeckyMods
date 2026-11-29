@@ -13,6 +13,7 @@ from pathlib import Path
 from urllib.parse import urljoin, urlsplit
 
 from .errors import ModsError
+from .i18n import tr
 from .network import _PinnedHTTPS
 from .package_layout import REQUIRED_FILES
 from .tls import trusted_context
@@ -33,7 +34,7 @@ _VERSION = re.compile(r"(?:0|[1-9]\d{0,4})\.(?:0|[1-9]\d{0,4})\.(?:0|[1-9]\d{0,4
 
 def version_tuple(value: str) -> tuple[int, int, int]:
     if not isinstance(value, str) or not _VERSION.fullmatch(value):
-        raise ModsError("更新版本格式无效")
+        raise ModsError(tr("更新版本格式无效"))
     values = tuple(int(part) for part in value.split("."))
     return values[0], values[1], values[2]
 
@@ -41,7 +42,7 @@ def version_tuple(value: str) -> tuple[int, int, int]:
 def validate_source(value: str) -> str | None:
     """Only this project's release feed or literal RFC1918 LAN addresses are allowed."""
     if not isinstance(value, str) or len(value) > 2048 or any(c.isspace() for c in value):
-        raise ModsError("更新来源格式无效")
+        raise ModsError(tr("更新来源格式无效"))
     if not value:
         return None
     normalized = value.rstrip("/")
@@ -65,7 +66,9 @@ def validate_source(value: str) -> str | None:
             raise ValueError
         return normalized
     except (ValueError, TypeError):
-        raise ModsError("更新来源只支持此项目的 GitHub 发布地址或同一局域网的 HTTP 地址") from None
+        raise ModsError(
+            tr("更新来源只支持此项目的 GitHub 发布地址或同一局域网的 HTTP 地址")
+        ) from None
 
 
 def fetch(url: str, maximum: int, *, source: str) -> bytes:
@@ -83,11 +86,11 @@ def fetch(url: str, maximum: int, *, source: str) -> bytes:
                 or parsed.fragment
                 or "\\" in url
             ):
-                raise ModsError("更新服务器返回了不受信任的跳转")
+                raise ModsError(tr("更新服务器返回了不受信任的跳转"))
             connection = _PinnedHTTPS(parsed.hostname, timeout=20, context=trusted_context())
         else:
             if not url.startswith(source + "/") or parsed.query or parsed.fragment:
-                raise ModsError("更新服务器地址无效")
+                raise ModsError(tr("更新服务器地址无效"))
             connection = http.client.HTTPConnection(parsed.hostname, parsed.port or 80, timeout=20)
         try:
             target = parsed.path or "/"
@@ -103,29 +106,29 @@ def fetch(url: str, maximum: int, *, source: str) -> bytes:
                 location = response.getheader("Location")
                 response.close()
                 if not is_github or not location:
-                    raise ModsError("局域网更新来源不允许跳转，请填写直接地址")
+                    raise ModsError(tr("局域网更新来源不允许跳转，请填写直接地址"))
                 url = urljoin(url, location)
                 continue
             if response.status != 200:
                 response.close()
-                raise ModsError("更新来源暂不可用，请检查来源地址和网络后重试")
+                raise ModsError(tr("更新来源暂不可用，请检查来源地址和网络后重试"))
             with response:
                 length = response.getheader("Content-Length")
                 if length is not None and (not length.isdigit() or int(length) > maximum):
-                    raise ModsError("更新文件超过大小限制")
+                    raise ModsError(tr("更新文件超过大小限制"))
                 if response.getheader("Content-Encoding", "identity") != "identity":
-                    raise ModsError("更新服务器返回了不支持的压缩响应")
+                    raise ModsError(tr("更新服务器返回了不支持的压缩响应"))
                 data = response.read(maximum + 1)
                 if not data or len(data) > maximum:
-                    raise ModsError("更新文件为空或超过大小限制")
+                    raise ModsError(tr("更新文件为空或超过大小限制"))
                 if length is not None and int(length) != len(data):
-                    raise ModsError("更新下载不完整，请重新下载")
+                    raise ModsError(tr("更新下载不完整，请重新下载"))
                 return data
         except (OSError, http.client.HTTPException, ValueError):
-            raise ModsError("连接更新来源失败，请检查网络后重试") from None
+            raise ModsError(tr("连接更新来源失败，请检查网络后重试")) from None
         finally:
             connection.close()
-    raise ModsError("更新服务器跳转次数过多")
+    raise ModsError(tr("更新服务器跳转次数过多"))
 
 
 def _unique_object(pairs: list[tuple[str, object]]) -> dict:
@@ -139,22 +142,22 @@ def _unique_object(pairs: list[tuple[str, object]]) -> dict:
 
 def json_object(raw: bytes, maximum: int = MAX_MANIFEST) -> dict:
     if len(raw) > maximum:
-        raise ModsError("更新数据超过大小限制")
+        raise ModsError(tr("更新数据超过大小限制"))
     try:
         parsed = json.loads(raw, object_pairs_hook=_unique_object)
         if not isinstance(parsed, dict):
             raise ValueError
         return parsed
     except (ValueError, UnicodeError):
-        raise ModsError("更新数据格式无效") from None
+        raise ModsError(tr("更新数据格式无效")) from None
 
 
 def verified_manifest(raw: bytes, signature: bytes, allowed_signers: Path) -> dict:
     """SSH signatures pin the signing identity independently of LAN/HTTPS transport."""
     if len(raw) > MAX_MANIFEST or len(signature) > MAX_MANIFEST:
-        raise ModsError("更新签名或清单超过大小限制")
+        raise ModsError(tr("更新签名或清单超过大小限制"))
     if allowed_signers.is_symlink() or not allowed_signers.is_file():
-        raise ModsError("插件缺少受信任的更新签名公钥，请重新安装正式包")
+        raise ModsError(tr("插件缺少受信任的更新签名公钥，请重新安装正式包"))
     with tempfile.TemporaryDirectory(prefix="deckymods-signature-") as directory:
         signature_path = Path(directory) / "manifest.sig"
         signature_path.write_bytes(signature)
@@ -179,23 +182,23 @@ def verified_manifest(raw: bytes, signature: bytes, allowed_signers: Path) -> di
                 check=False,
             )
             if result.returncode != 0:
-                raise ModsError("更新签名验证失败，已拒绝该更新")
+                raise ModsError(tr("更新签名验证失败，已拒绝该更新"))
         except (OSError, subprocess.SubprocessError):
-            raise ModsError("无法验证更新签名，请检查系统 OpenSSH 工具") from None
+            raise ModsError(tr("无法验证更新签名，请检查系统 OpenSSH 工具")) from None
     manifest = json_object(raw)
     if set(manifest) != {"schema", "version", "filename", "size", "sha256"}:
-        raise ModsError("更新清单字段无效")
+        raise ModsError(tr("更新清单字段无效"))
     if type(manifest["schema"]) is not int or manifest["schema"] != 1:
-        raise ModsError("更新清单版本不受支持")
+        raise ModsError(tr("更新清单版本不受支持"))
     version_tuple(manifest["version"])
     if manifest["filename"] != f"DeckyMods-v{manifest['version']}.zip":
-        raise ModsError("更新文件名无效")
+        raise ModsError(tr("更新文件名无效"))
     if type(manifest["size"]) is not int or not 1 <= manifest["size"] <= MAX_PACKAGE:
-        raise ModsError("更新文件大小无效")
+        raise ModsError(tr("更新文件大小无效"))
     if not isinstance(manifest["sha256"], str) or not re.fullmatch(
         r"[0-9a-f]{64}", manifest["sha256"]
     ):
-        raise ModsError("更新校验值无效")
+        raise ModsError(tr("更新校验值无效"))
     return manifest
 
 
@@ -274,4 +277,4 @@ def validate_package(data: bytes, manifest: dict, allowed_signers: Path) -> None
             ):
                 raise ValueError
     except (OSError, ValueError, KeyError, RuntimeError, zipfile.BadZipFile, EOFError):
-        raise ModsError("更新安装包结构或权限校验失败，已保留当前插件") from None
+        raise ModsError(tr("更新安装包结构或权限校验失败，已保留当前插件")) from None

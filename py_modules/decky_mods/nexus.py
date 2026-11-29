@@ -9,6 +9,7 @@ from urllib.parse import parse_qs, urlencode, urlsplit
 
 from ._nexus_private import private_directory, read_json, write_json
 from .errors import ModsError
+from .i18n import tr
 from .network import SafeTransport
 
 API = "https://api.nexusmods.com/v1"
@@ -21,15 +22,15 @@ EMPTY_AUTH = {"connected": False, "name": None, "premium": False, "user_id": Non
 
 def _identifier(value: object) -> int:
     if isinstance(value, bool) or not isinstance(value, (int, str)):
-        raise ModsError("MOD 或文件编号必须是正整数")
+        raise ModsError(tr("MOD 或文件编号必须是正整数"))
     if not re.fullmatch(r"[1-9][0-9]{0,14}", str(value)):
-        raise ModsError("MOD 或文件编号必须是正整数")
+        raise ModsError(tr("MOD 或文件编号必须是正整数"))
     return int(value)
 
 
 def _domain(value: str) -> str:
     if not isinstance(value, str) or not DOMAIN.fullmatch(value):
-        raise ModsError("请选择有效的 Nexus 游戏")
+        raise ModsError(tr("请选择有效的 Nexus 游戏"))
     return value
 
 
@@ -53,7 +54,7 @@ class NexusClient:
             or not KEY.fullmatch(saved["key"])
             or not isinstance(saved.get("auth"), dict)
         ):
-            raise ModsError("Nexus 本地设置无效，请重新绑定")
+            raise ModsError(tr("Nexus 本地设置无效，请重新绑定"))
 
     def status(self) -> dict:
         with self._lock:
@@ -65,7 +66,7 @@ class NexusClient:
         with self._lock:
             credential = key if key is not None else self._account.get("key")
         if not credential:
-            raise ModsError("请先绑定 Nexus 个人 API Key，并在网页使用相同账号登录")
+            raise ModsError(tr("请先绑定 Nexus 个人 API Key，并在网页使用相同账号登录"))
         return {
             "apikey": credential,
             "Application-Name": "DeckyMods",
@@ -76,17 +77,17 @@ class NexusClient:
 
     def bind(self, key: str) -> dict:
         if not isinstance(key, str) or not KEY.fullmatch(key):
-            raise ModsError("请输入有效的个人 API Key，请勿输入密码或网址")
+            raise ModsError(tr("请输入有效的个人 API Key，请勿输入密码或网址"))
         with self._lock:
             self._auth_revision += 1
             revision = self._auth_revision
         result = self.transport.json(API + "/users/validate.json", self._headers(key))
         if not isinstance(result, dict):
-            raise ModsError("Nexus 登录验证返回无效数据")
+            raise ModsError(tr("Nexus 登录验证返回无效数据"))
         user_id = _identifier(result.get("user_id"))
         name = _text(result.get("name"), 120)
         if not name:
-            raise ModsError("Nexus 登录验证缺少账号名称")
+            raise ModsError(tr("Nexus 登录验证缺少账号名称"))
         auth = {
             "connected": True,
             "name": name,
@@ -97,7 +98,7 @@ class NexusClient:
         account = {"key": key, "auth": auth}
         with self._lock:
             if revision != self._auth_revision:
-                raise ModsError("账号操作已变更，这次绑定已取消，请以当前账号状态为准")
+                raise ModsError(tr("账号操作已变更，这次绑定已取消，请以当前账号状态为准"))
             write_json(self.directory / "account.json", account)
             self._account = account
         return {**auth}
@@ -108,14 +109,14 @@ class NexusClient:
             try:
                 (self.directory / "account.json").unlink(missing_ok=True)
             except OSError:
-                raise ModsError("无法删除 Nexus 本地授权文件") from None
+                raise ModsError(tr("无法删除 Nexus 本地授权文件")) from None
             self._account = {}
         return self.status()
 
     def _reference(self, domain: str, reference: str) -> int:
         _domain(domain)
         if not isinstance(reference, str) or len(reference) > 2048:
-            raise ModsError("请输入 Nexus MOD 编号或 MOD 页面网址")
+            raise ModsError(tr("请输入 Nexus MOD 编号或 MOD 页面网址"))
         reference = reference.strip()
         if reference.isascii() and reference.isdecimal():
             return _identifier(reference)
@@ -134,10 +135,10 @@ class NexusClient:
             ):
                 raise ValueError
             if match[1] != domain:
-                raise ModsError("这个 MOD 属于其他游戏，请先切换到对应游戏")
+                raise ModsError(tr("这个 MOD 属于其他游戏，请先切换到对应游戏"))
             return _identifier(match[2])
         except ValueError:
-            raise ModsError("请输入有效的 HTTPS Nexus MOD 页面网址") from None
+            raise ModsError(tr("请输入有效的 HTTPS Nexus MOD 页面网址")) from None
 
     def resolve(self, domain: str, reference: str) -> dict:
         mod_id = self._reference(domain, reference)
@@ -149,13 +150,13 @@ class NexusClient:
             or not isinstance(files, dict)
             or not isinstance(files.get("files"), list)
         ):
-            raise ModsError("Nexus MOD 信息格式无效")
+            raise ModsError(tr("Nexus MOD 信息格式无效"))
         if info.get("mod_id", mod_id) != mod_id:
-            raise ModsError("Nexus 返回的 MOD 编号不匹配")
+            raise ModsError(tr("Nexus 返回的 MOD 编号不匹配"))
         choices = []
         for item in files["files"][:2000]:
             if not isinstance(item, dict):
-                raise ModsError("Nexus 文件信息格式无效")
+                raise ModsError(tr("Nexus 文件信息格式无效"))
             # Archived/deleted files cannot be downloaded normally.
             if item.get("category_id") in (6, 7) or item.get("category_name") in {
                 "DELETED",
@@ -194,7 +195,7 @@ class NexusClient:
 
     def parse_nxm(self, uri: str) -> dict:
         if not self.status()["connected"]:
-            raise ModsError("请先绑定 Nexus 账号，再重新点击网页下载")
+            raise ModsError(tr("请先绑定 Nexus 账号，再重新点击网页下载"))
         try:
             if (
                 not isinstance(uri, str)
@@ -222,9 +223,9 @@ class NexusClient:
             if not re.fullmatch(r"[A-Za-z0-9_+=./-]{1,4096}", key):
                 raise ValueError
             if expires <= int(time.time()):
-                raise ModsError("Nexus 网页下载授权已过期，请重新点击 Download with Manager")
+                raise ModsError(tr("Nexus 网页下载授权已过期，请重新点击 Download with Manager"))
             if user_id != self.status()["user_id"]:
-                raise ModsError("网页登录的 Nexus 账号与插件绑定账号不同，请使用同一个账号")
+                raise ModsError(tr("网页登录的 Nexus 账号与插件绑定账号不同，请使用同一个账号"))
             return {
                 "domain": domain,
                 "mod_id": _identifier(match[1]),
@@ -234,7 +235,7 @@ class NexusClient:
                 "expires": expires,
             }
         except (ValueError, KeyError, TypeError):
-            raise ModsError("NXM 下载授权格式无效，请重新在 Nexus 网页确认下载") from None
+            raise ModsError(tr("NXM 下载授权格式无效，请重新在 Nexus 网页确认下载")) from None
 
     def download(
         self,
@@ -247,19 +248,21 @@ class NexusClient:
         nxm_uri: str | None = None,
     ) -> None:
         if cancel.is_set():
-            raise ModsError("下载已取消")
+            raise ModsError(tr("下载已取消"))
         _domain(domain)
         mod_id, file_id = _identifier(mod_id), _identifier(file_id)
         query = ""
         if nxm_uri is not None:
             grant = self.parse_nxm(nxm_uri)
             if (grant["domain"], grant["mod_id"], grant["file_id"]) != (domain, mod_id, file_id):
-                raise ModsError("网页授权的游戏、MOD 或文件与当前下载不一致")
+                raise ModsError(tr("网页授权的游戏、MOD 或文件与当前下载不一致"))
             query = "?" + urlencode({"key": grant["key"], "expires": grant["expires"]})
         elif not self.status()["premium"]:
             raise ModsError(
-                "普通会员请先在 Nexus 网页登录并点击 Download with Manager；"
-                "也可手动下载后导入压缩包"
+                tr(
+                    "普通会员请先在 Nexus 网页登录并点击 Download with "
+                    "Manager；也可手动下载后导入压缩包"
+                )
             )
         url = f"{API}/games/{domain}/mods/{mod_id}/files/{file_id}/download_link.json{query}"
         links = self.transport.json(url, self._headers())
@@ -269,7 +272,7 @@ class NexusClient:
             or not isinstance(links[0], dict)
             or not isinstance(links[0].get("URI"), str)
         ):
-            raise ModsError("Nexus 没有返回可用下载地址，请重新在网页确认下载")
+            raise ModsError(tr("Nexus 没有返回可用下载地址，请重新在网页确认下载"))
         if cancel.is_set():
-            raise ModsError("下载已取消")
+            raise ModsError(tr("下载已取消"))
         self.transport.download(links[0]["URI"], destination, cancel, progress)

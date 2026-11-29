@@ -1,3 +1,4 @@
+import { t } from "./i18n";
 import { PanelSection, PanelSectionRow, TextField, ToggleField } from "@decky/ui";
 import { useEffect, useRef, useState } from "react";
 import { Action, Note } from "./controls";
@@ -7,9 +8,9 @@ import { backend } from "./rpc";
 import { styles } from "./styles";
 import type { RunAction, UpdateStatus } from "./types";
 
-const READ_ERROR = "无法读取更新状态，请重新打开插件后重试。";
+const readError = () => t("无法读取更新状态，请重新打开插件后重试。");
 const failureReason = (fallback: string, caught: unknown): string =>
-  caught instanceof UserFacingError ? `${fallback} 原因：${caught.message}` : fallback;
+  caught instanceof UserFacingError ? t("{0} 原因：{1}", fallback, caught.message) : fallback;
 
 interface Props {
   readonly busy: boolean;
@@ -36,10 +37,10 @@ export function UpdatePanel({ busy, run }: Props) {
         const next = await backend.getUpdateStatus();
         if (!alive.current || generation !== revision.current) return;
         setStatus(next);
-        setError((current) => current === READ_ERROR ? null : current);
+        setError((current) => current === readError() ? null : current);
         if (!edited.current) setSource(next.source ?? "");
       } catch {
-        if (alive.current && generation === revision.current) setError(READ_ERROR);
+        if (alive.current && generation === revision.current) setError(readError());
       }
     };
     void refresh();
@@ -73,53 +74,53 @@ export function UpdatePanel({ busy, run }: Props) {
 
   const save = (automatic: boolean, saveEditedSource: boolean): void => {
     const nextSource = saveEditedSource ? source.trim() : status?.source ?? "";
-    perform("更新设置已保存", "无法保存更新设置，请核对来源地址和网络后重试。", async () => {
+    perform(t("更新设置已保存"), t("无法保存更新设置，请核对来源地址和网络后重试。"), async () => {
       const next = await backend.setUpdateOptions(nextSource, automatic);
       if (!alive.current) return;
       setStatus(next);
       if (saveEditedSource) { edited.current = false; setSource(next.source ?? ""); }
-      setMessage("更新设置已保存。");
+      setMessage(t("更新设置已保存。"));
     });
   };
 
   const check = (): void => {
-    perform("更新检查已完成", "检查更新失败，请检查网络后重试。", async () => {
+    perform(t("更新检查已完成"), t("检查更新失败，请检查网络后重试。"), async () => {
       const next = await backend.checkUpdate();
       if (!alive.current) return;
       setStatus(next);
-      if (!next.error) setMessage(next.available ? "签名已验证，可以安装更新。" : "当前已是更新来源中的最新版本。");
+      if (!next.error) setMessage(next.available ? t("签名已验证，可以安装更新。") : t("当前已是更新来源中的最新版本。"));
     });
   };
 
   const install = (): void => {
-    perform("已请求 Decky 更新确认", "无法准备已验证的更新。请先退出游戏、等待 MOD 任务结束，再重新检查更新；也可从 ZIP 安装。", async () => {
+    perform(t("已请求 Decky 更新确认"), t("无法准备已验证的更新。请先退出游戏、等待 MOD 任务结束，再重新检查更新；也可从 ZIP 安装。"), async () => {
       const artifact = await backend.prepareUpdate();
       if (!alive.current) return;
       await requestPluginUpdate(artifact);
-      if (alive.current) setMessage("已打开 Decky 更新确认窗口，请确认安装；完成后重新打开插件核对版本。");
+      if (alive.current) setMessage(t("已打开 Decky 更新确认窗口，请确认安装；完成后重新打开插件核对版本。"));
     });
   };
 
   const disabled = busy || pending || !status;
   const visibleError = error ?? status?.error;
   return (
-    <PanelSection title="插件更新">
-      <Note>当前版本：{status?.current_version ?? "正在读取…"}</Note>
-      <Note>{status?.source_label ?? "正在读取更新来源…"}</Note>
-      {status?.available && <Note>可更新至 {status.latest_version}</Note>}
-      {status?.checked_at && <Note>上次检查：{new Date(status.checked_at).toLocaleString()}</Note>}
+    <PanelSection title={t("插件更新")}>
+      <Note>{t("当前版本：")}{status?.current_version ?? t("正在读取…")}</Note>
+      <Note>{status?.source_label ?? t("正在读取更新来源…")}</Note>
+      {status?.available && <Note>{t("可更新至 ")}{status.latest_version}</Note>}
+      {status?.checked_at && <Note>{t("上次检查：")}{new Date(status.checked_at).toLocaleString()}</Note>}
       <PanelSectionRow>
-        <ToggleField label="自动检查更新（每 6 小时）" checked={status?.auto_check ?? true} disabled={disabled} onChange={(enabled) => save(enabled, false)} />
+        <ToggleField label={t("自动检查更新（每 6 小时）")} checked={status?.auto_check ?? true} disabled={disabled} onChange={(enabled) => save(enabled, false)} />
       </PanelSectionRow>
-      <Note>自动检查新版并提示。安装时由 Decky 弹窗确认；请先退出游戏并等待 MOD 任务结束。更新保留个人设置和 MOD 数据。</Note>
+      <Note>{t("自动检查新版并提示。安装时由 Decky 弹窗确认；请先退出游戏并等待 MOD 任务结束。更新保留个人设置和 MOD 数据。")}</Note>
       <PanelSectionRow>
-        <TextField label="更新来源" value={source} disabled={disabled} description="填写发布来源或局域网服务器地址；来源未配置时不会自动联网。" onChange={(event) => { edited.current = true; setSource(event.target.value); }} />
+        <TextField label={t("更新来源")} value={source} disabled={disabled} description={t("填写发布来源或局域网服务器地址；来源未配置时不会自动联网。")} onChange={(event) => { edited.current = true; setSource(event.target.value); }} />
       </PanelSectionRow>
-      <Note>局域网下载需要 Mac 上的更新服务保持运行，且两台设备连接同一 Wi-Fi。</Note>
-      <Action disabled={disabled} onClick={() => save(status?.auto_check ?? true, true)}>保存更新设置</Action>
-      <Action disabled={disabled || !status?.source} onClick={check}>检查插件更新</Action>
-      {status?.available && <Action disabled={disabled} onClick={install}>安装已验证更新</Action>}
-      {pending && <Note>正在处理更新请求…</Note>}
+      <Note>{t("局域网下载需要 Mac 上的更新服务保持运行，且两台设备连接同一 Wi-Fi。")}</Note>
+      <Action disabled={disabled} onClick={() => save(status?.auto_check ?? true, true)}>{t("保存更新设置")}</Action>
+      <Action disabled={disabled || !status?.source} onClick={check}>{t("检查插件更新")}</Action>
+      {status?.available && <Action disabled={disabled} onClick={install}>{t("安装已验证更新")}</Action>}
+      {pending && <Note>{t("正在处理更新请求…")}</Note>}
       {message && <Note>{message}</Note>}
       {visibleError && <div role="alert" style={styles.error}>{visibleError}</div>}
     </PanelSection>

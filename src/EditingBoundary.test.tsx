@@ -76,11 +76,11 @@ describe("Steam native QAM back events", () => {
     view.container.addEventListener("vgp_oncancel", deckyBack);
     const control = screen.getByRole("button", { name: "控制" });
     expect(back(control).defaultPrevented).toBe(true);
-    expect(screen.getByText("再次按 B 返回 Decky")).toBeTruthy();
+    expect(screen.getByText("Press B again to return to Decky")).toBeTruthy();
     expect(deckyBack).not.toHaveBeenCalled();
     expect(back(control).defaultPrevented).toBe(false);
     expect(deckyBack).toHaveBeenCalledTimes(1);
-    expect(screen.queryByText("再次按 B 返回 Decky")).toBeNull();
+    expect(screen.queryByText("Press B again to return to Decky")).toBeNull();
   });
 
   it("does not let a held B count as a second press", () => {
@@ -94,7 +94,7 @@ describe("Steam native QAM back events", () => {
     const control = screen.getByRole("button", { name: "控制" });
     back(control);
     expect(back(control, true).defaultPrevented).toBe(true);
-    expect(screen.getByText("再次按 B 返回 Decky")).toBeTruthy();
+    expect(screen.getByText("Press B again to return to Decky")).toBeTruthy();
     expect(deckyBack).not.toHaveBeenCalled();
     expect(back(control).defaultPrevented).toBe(false);
     expect(deckyBack).toHaveBeenCalledTimes(1);
@@ -108,9 +108,9 @@ describe("Steam native QAM back events", () => {
     );
     const control = screen.getByRole("button", { name: "控制" });
     expect(back(control, true).defaultPrevented).toBe(true);
-    expect(screen.queryByText("再次按 B 返回 Decky")).toBeNull();
+    expect(screen.queryByText("Press B again to return to Decky")).toBeNull();
     expect(back(control).defaultPrevented).toBe(true);
-    expect(screen.getByText("再次按 B 返回 Decky")).toBeTruthy();
+    expect(screen.getByText("Press B again to return to Decky")).toBeTruthy();
   });
 
   it("treats a focused checkbox as a main-page control rather than a text editor", () => {
@@ -122,7 +122,7 @@ describe("Steam native QAM back events", () => {
     const control = screen.getByLabelText("代理开关");
     control.focus();
     expect(back(control).defaultPrevented).toBe(true);
-    expect(screen.getByText("再次按 B 返回 Decky")).toBeTruthy();
+    expect(screen.getByText("Press B again to return to Decky")).toBeTruthy();
     expect(back(control).defaultPrevented).toBe(false);
   });
 
@@ -153,7 +153,7 @@ describe("Steam native QAM back events", () => {
       expect(back(editor).defaultPrevented).toBe(true);
       expect(document.activeElement).toBe(editor.parentElement);
       expect(editor.value).toBe(content);
-      expect(screen.queryByText("再次按 B 返回 Decky")).toBeNull();
+      expect(screen.queryByText("Press B again to return to Decky")).toBeNull();
       expect(deckyBack).not.toHaveBeenCalled();
     },
   );
@@ -166,7 +166,7 @@ describe("Steam native QAM back events", () => {
     );
     const control = screen.getByRole("button", { name: "控制" });
     back(control);
-    expect(screen.getByText("再次按 B 返回 Decky")).toBeTruthy();
+    expect(screen.getByText("Press B again to return to Decky")).toBeTruthy();
     fireEvent(
       control,
       new CustomEvent("vgp_onbuttondown", {
@@ -174,7 +174,7 @@ describe("Steam native QAM back events", () => {
         detail: { button: 1 },
       }),
     );
-    expect(screen.queryByText("再次按 B 返回 Decky")).toBeNull();
+    expect(screen.queryByText("Press B again to return to Decky")).toBeNull();
     expect(back(control).defaultPrevented).toBe(true);
   });
 
@@ -193,7 +193,7 @@ describe("Steam native QAM back events", () => {
         detail: { button: 2 },
       }),
     );
-    expect(screen.getByText("再次按 B 返回 Decky")).toBeTruthy();
+    expect(screen.getByText("Press B again to return to Decky")).toBeTruthy();
     expect(back(control).defaultPrevented).toBe(false);
   });
 
@@ -212,7 +212,7 @@ describe("Steam native QAM back events", () => {
         detail: { button: 0 },
       }),
     );
-    expect(screen.getByText("再次按 B 返回 Decky")).toBeTruthy();
+    expect(screen.getByText("Press B again to return to Decky")).toBeTruthy();
     expect(back(control).defaultPrevented).toBe(false);
   });
 
@@ -225,7 +225,7 @@ describe("Steam native QAM back events", () => {
     const control = screen.getByRole("button", { name: "控制" });
     back(control);
     fireEvent.keyDown(control, { key: "b", code: "KeyB" });
-    expect(screen.getByText("再次按 B 返回 Decky")).toBeTruthy();
+    expect(screen.getByText("Press B again to return to Decky")).toBeTruthy();
     expect(back(control).defaultPrevented).toBe(false);
   });
 
@@ -241,10 +241,10 @@ describe("Steam native QAM back events", () => {
     const editor = screen.getByLabelText("订阅地址");
     editor.focus();
     expect(back(editor).defaultPrevented).toBe(true);
-    expect(screen.queryByText("再次按 B 返回 Decky")).toBeNull();
+    expect(screen.queryByText("Press B again to return to Decky")).toBeNull();
     editor.focus();
     expect(back(editor).defaultPrevented).toBe(true);
-    expect(screen.getByText("再次按 B 返回 Decky")).toBeTruthy();
+    expect(screen.getByText("Press B again to return to Decky")).toBeTruthy();
     expect(back(editor).defaultPrevented).toBe(false);
   });
 
@@ -261,7 +261,7 @@ describe("Steam native QAM back events", () => {
     fireEvent.input(editor, { target: { value: "线路更新" } });
     expect(back(editor).defaultPrevented).toBe(true);
     expect(document.activeElement).not.toBe(editor);
-    expect(screen.queryByText("再次按 B 返回 Decky")).toBeNull();
+    expect(screen.queryByText("Press B again to return to Decky")).toBeNull();
   });
 
   it("allows A to start a new editing session on a previously released input", () => {
@@ -283,7 +283,7 @@ describe("Steam native QAM back events", () => {
     );
     expect(back(editor).defaultPrevented).toBe(true);
     expect(document.activeElement).not.toBe(editor);
-    expect(screen.queryByText("再次按 B 返回 Decky")).toBeNull();
+    expect(screen.queryByText("Press B again to return to Decky")).toBeNull();
   });
 
   it("requires a fresh two-press confirmation after the QAM hides and reopens", () => {
@@ -295,16 +295,16 @@ describe("Steam native QAM back events", () => {
     const view = render(content);
     const control = screen.getByRole("button", { name: "控制" });
     back(control);
-    expect(screen.getByText("再次按 B 返回 Decky")).toBeTruthy();
+    expect(screen.getByText("Press B again to return to Decky")).toBeTruthy();
     quickAccessVisible.mockReturnValue(false);
     view.rerender(
       <EditingBoundary>
         <button>控制</button>
       </EditingBoundary>,
     );
-    expect(screen.queryByText("再次按 B 返回 Decky")).toBeNull();
+    expect(screen.queryByText("Press B again to return to Decky")).toBeNull();
     expect(back(control).defaultPrevented).toBe(false);
-    expect(screen.queryByText("再次按 B 返回 Decky")).toBeNull();
+    expect(screen.queryByText("Press B again to return to Decky")).toBeNull();
     quickAccessVisible.mockReturnValue(true);
     view.rerender(
       <EditingBoundary>
@@ -312,7 +312,7 @@ describe("Steam native QAM back events", () => {
       </EditingBoundary>,
     );
     expect(back(control).defaultPrevented).toBe(true);
-    expect(screen.getByText("再次按 B 返回 Decky")).toBeTruthy();
+    expect(screen.getByText("Press B again to return to Decky")).toBeTruthy();
   });
 
   it("removes native listeners and the confirmation timer on true unmount", () => {

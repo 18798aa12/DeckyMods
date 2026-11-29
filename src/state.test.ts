@@ -9,12 +9,12 @@ describe("public state boundaries", () => {
   it("hides signed URLs and credentials from errors", () => {
     const error = safeError(
       new Error(
-        "下载失败 nxm://game/mods/42/files/1?key=private&expires=1 token=secret api_key=private https://api.nexusmods.com/private",
+        "下载Failed nxm://game/mods/42/files/1?key=private&expires=1 token=secret api_key=private https://api.nexusmods.com/private",
       ),
     );
     expect(error).not.toContain("private");
     expect(error).not.toContain("secret");
-    expect(error).toContain("[已隐藏");
+    expect(error).toContain("[hidden");
   });
   it("accepts only secure official Nexus browser destinations", () => {
     openNexus(
@@ -32,8 +32,8 @@ describe("public state boundaries", () => {
   });
   it("unwraps RPC errors without allowing a failed result into UI state", () => {
     expect(unwrap({ ok: true, data: 3 })).toBe(3);
-    expect(() => unwrap({ ok: false, error: "失败 token=private" })).toThrow(
-      "[已隐藏]",
+    expect(() => unwrap({ ok: false, error: "Failed token=private" })).toThrow(
+      "[hidden]",
     );
   });
   it("merges queue updates immutably without duplicating an id", () => {
@@ -56,7 +56,7 @@ describe("public state boundaries", () => {
   });
   it("formats bounded download progress", () => {
     expect(formatBytes(1024)).toBe("1.0 KiB");
-    expect(formatBytes(-1)).toBe("未知");
-    expect(formatBytes(Number.NaN)).toBe("未知");
+    expect(formatBytes(-1)).toBe("Unknown");
+    expect(formatBytes(Number.NaN)).toBe("Unknown");
   });
 });

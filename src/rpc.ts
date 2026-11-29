@@ -1,5 +1,6 @@
 import { callable } from "@decky/api";
 import { unwrap } from "./state";
+import type { UiLanguage } from "./i18n";
 import type {
   Auth,
   Game,
@@ -19,6 +20,7 @@ import type {
   Result,
   Status,
 } from "./types";
+const setLanguage = callable<[UiLanguage], Result<UiLanguage>>("set_language");
 const getStatus = callable<[], Result<Status>>("get_status");
 const listGames = callable<[], Result<Game[]>>("list_games");
 const getGame = callable<[string], Result<GameView>>("get_game");
@@ -63,6 +65,7 @@ const getJobs = callable<[], Result<Job[]>>("get_jobs");
 const cancelJob = callable<[string], Result<Job>>("cancel_job");
 const setNxmHandler = callable<[boolean], Result<Handler>>("set_nxm_handler");
 export const backend = {
+  setLanguage: async (language: UiLanguage): Promise<UiLanguage> => unwrap(await setLanguage(language)),
   getStatus: async (): Promise<Status> => unwrap(await getStatus()),
   listGames: async (): Promise<Game[]> => unwrap(await listGames()),
   getGame: async (id: string): Promise<GameView> => unwrap(await getGame(id)),

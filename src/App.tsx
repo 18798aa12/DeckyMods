@@ -1,3 +1,4 @@
+import { t } from "./i18n";
 import { useQuickAccessVisible } from "@decky/api";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { AccountPanel } from "./AccountPanel";
@@ -166,7 +167,7 @@ export function App() {
   }, [visible, games.length, updateView, updateGames]);
   const select = (id: string): void => {
     void run(
-      "游戏已选择",
+      t("游戏已选择"),
       () => backend.getGame(id),
       (next) => {
         selectedRef.current = id;
@@ -179,7 +180,7 @@ export function App() {
     <EditingBoundary>
       <div style={styles.status}>
         <div style={styles.statusName}>DeckyMods {status?.version ?? ""}</div>
-        <div style={styles.detail}>Nexus MOD · 下载、预览与可撤销部署</div>
+        <div style={styles.detail}>{t("Nexus MOD · 下载、预览与可撤销部署")}</div>
       </div>
       {error && (
         <div role="alert" style={styles.error}>
@@ -187,21 +188,20 @@ export function App() {
         </div>
       )}
       {backgroundError && (
-        <div role="alert" style={styles.error}>
-          刷新失败：{backgroundError}
+        <div role="alert" style={styles.error}>{t("刷新失败：")}{backgroundError}
         </div>
       )}
-      {error && <Action onClick={() => setError(null)}>关闭操作提示</Action>}
+      {error && <Action onClick={() => setError(null)}>{t("关闭操作提示")}</Action>}
       {notice && (
         <div role="status" style={styles.notice}>
           {notice}
         </div>
       )}
-      {!status && <Note>正在读取插件状态…</Note>}
+      {!status && <Note>{t("正在读取插件状态…")}</Note>}
       {status && (
         <>
           {!status.platform_supported && (
-            <Note>此平台不支持文件部署。请在 SteamOS / Linux 上运行。</Note>
+            <Note>{t("此平台不支持文件部署。请在 SteamOS / Linux 上运行。")}</Note>
           )}
           {status.error && <Note>{safeError(status.error)}</Note>}
           <UpdatePanel busy={busy || !status.platform_supported} run={run} />
@@ -225,7 +225,7 @@ export function App() {
             busy={busy}
             onSelect={select}
             onRefresh={() => {
-              void run("Steam 游戏已重新扫描", backend.listGames, updateGames);
+              void run(t("Steam 游戏已重新扫描"), backend.listGames, updateGames);
             }}
           />
           {view && (
@@ -263,13 +263,8 @@ export function App() {
             run={run}
             onJob={updateJob}
           />
-          <Note>
-            安装完成后，选择对应游戏会自动检查已识别的启动项要求。
-          </Note>
-          <Note>
-            自动适配表示已实现对应文件格式，并通过合成样例验证；各 MOD
-            的版本、加载器要求和游戏内效果仍须核对作者说明。备份保存在插件数据目录。
-          </Note>
+          <Note>{t("安装完成后，选择对应游戏会自动检查已识别的启动项要求。")}</Note>
+          <Note>{t("自动适配表示已实现对应文件格式，并通过合成样例验证；各 MOD 的版本、加载器要求和游戏内效果仍须核对作者说明。备份保存在插件数据目录。")}</Note>
         </>
       )}
     </EditingBoundary>

@@ -1,3 +1,4 @@
+import { t } from "./i18n";
 import { PanelSection, PanelSectionRow, ToggleField } from "@decky/ui";
 import { useState } from "react";
 import { backend } from "./rpc";
@@ -5,17 +6,17 @@ import { Action, Note } from "./controls";
 import { PlanTargets } from "./PlanTargets";
 import { formatBytes, openNexus, safeError } from "./state";
 import type { Game, Job, Plan, RunAction } from "./types";
-const phaseLabels: Record<Job["phase"], string> = {
-  queued: "排队中",
-  awaiting_browser: "等待网页授权所选文件",
-  downloading: "下载中",
-  scanning: "检查压缩包",
-  ready: "等待安装确认",
-  installing: "安装中",
-  complete: "已完成",
-  failed: "失败",
-  cancelled: "已取消",
-};
+const getPhaseLabels = (): Record<Job["phase"], string> => ({
+  queued: t("排队中"),
+  awaiting_browser: t("等待网页授权所选文件"),
+  downloading: t("下载中"),
+  scanning: t("检查压缩包"),
+  ready: t("等待安装确认"),
+  installing: t("安装中"),
+  complete: t("已完成"),
+  failed: t("失败"),
+  cancelled: t("已取消"),
+});
 interface Props {
   readonly jobs: readonly Job[];
   readonly games: readonly Game[];
@@ -24,6 +25,7 @@ interface Props {
   readonly onJob: (job: Job) => void;
 }
 export function JobPanel({ jobs, games, busy, run, onJob }: Props) {
+  const phaseLabels = getPhaseLabels();
   const [expanded, setExpanded] = useState(false);
   const [plan, setPlan] = useState<Plan | null>(null);
   const [acknowledged, setAcknowledged] = useState(false);
@@ -34,16 +36,16 @@ export function JobPanel({ jobs, games, busy, run, onJob }: Props) {
   const deploymentBlocked =
     !target?.installed || target.running || target.updating;
   return (
-    <PanelSection title="下载与安装任务">
+    <PanelSection title={t("下载与安装任务")}>
       <Action onClick={() => setExpanded(!expanded)}>
         {expanded
-          ? "收起下载与安装任务"
-          : `展开下载与安装任务（${jobs.length}）`}
+          ? t("收起下载与安装任务")
+          : t("展开下载与安装任务（{0}）", jobs.length)}
       </Action>
       {expanded && (
         <>
           {jobs.length === 0 && (
-            <Note>还没有任务。先选择游戏，再获取 MOD 或导入本地压缩包。</Note>
+            <Note>{t("还没有任务。先选择游戏，再获取 MOD 或导入本地压缩包。")}</Note>
           )}
           {jobs.map((job) => (
             <div key={job.id}>
@@ -64,16 +66,12 @@ export function JobPanel({ jobs, games, busy, run, onJob }: Props) {
                 )}
               </Note>
               {job.phase === "awaiting_browser" && (
-                <Note>
-                  正在等待所选文件的网页授权，不代表 API Key 无效。
-                  请在网页登录与 API 绑定相同的 Nexus 账号并确认下载；
-                  Steam 内置浏览器与 Chrome / Firefox 可能需要分别登录。
-                </Note>
+                <Note>{t("正在等待所选文件的网页授权，不代表 API Key 无效。 请在网页登录与 API 绑定相同的 Nexus 账号并确认下载； Steam 内置浏览器与 Chrome / Firefox 可能需要分别登录。")}</Note>
               )}
               {job.bytes_total > 0 && job.phase === "downloading" && (
                 <PanelSectionRow>
                   <progress
-                    aria-label={`${job.name} 下载进度`}
+                    aria-label={t("{0} 下载进度", job.name)}
                     max={job.bytes_total}
                     value={job.bytes_done}
                   />
@@ -83,21 +81,19 @@ export function JobPanel({ jobs, games, busy, run, onJob }: Props) {
                 <Action
                   disabled={busy}
                   onClick={() => {
-                    void run("已打开文件下载页", async () => {
+                    void run(t("已打开文件下载页"), async () => {
                       openNexus(job.browser_url as string);
                       return true;
                     });
                   }}
-                >
-                  继续在 Nexus 网页确认
-                </Action>
+                >{t("继续在 Nexus 网页确认")}</Action>
               )}
               {job.phase === "ready" && job.plan_id && (
                 <Action
                   disabled={busy}
                   onClick={() => {
                     void run(
-                      "安装预览已加载",
+                      t("安装预览已加载"),
                       () => backend.getPlan(job.plan_id as string),
                       (next) => {
                         setPlan(next);
@@ -105,9 +101,7 @@ export function JobPanel({ jobs, games, busy, run, onJob }: Props) {
                       },
                     );
                   }}
-                >
-                  预览安装
-                </Action>
+                >{t("预览安装")}</Action>
               )}
               {[
                 "queued",
@@ -120,32 +114,28 @@ export function JobPanel({ jobs, games, busy, run, onJob }: Props) {
                   disabled={busy}
                   onClick={() => {
                     void run(
-                      "任务已取消",
+                      t("任务已取消"),
                       () => backend.cancelJob(job.id),
                       onJob,
                     );
                   }}
-                >
-                  取消“{job.name}”
+                >{t("取消“")}{job.name}”
                 </Action>
               )}
             </div>
           ))}
           {plan && (
             <>
-              <Note>
-                安装预览：{plan.name}
+              <Note>{t("安装预览：")}{plan.name}
                 <br />
-                {plan.files_count} 个文件 · {formatBytes(plan.bytes)}
-                <br />
-                安装前请先退出游戏。
-              </Note>
+                {plan.files_count}{t(" 个文件 · ")}{formatBytes(plan.bytes)}
+                <br />{t("安装前请先退出游戏。")}</Note>
               <PlanTargets key={plan.id} targets={plan.targets ?? []} />
               {target?.updating && (
-                <Note>Steam 更新中，请等待更新完成后再安装 MOD。</Note>
+                <Note>{t("Steam 更新中，请等待更新完成后再安装 MOD。")}</Note>
               )}
               {target?.running && (
-                <Note>游戏正在运行，请先退出游戏再安装 MOD。</Note>
+                <Note>{t("游戏正在运行，请先退出游戏再安装 MOD。")}</Note>
               )}
               {plan.requirements.map((item, index) => (
                 <Note key={`requirement-${index}`}>{item}</Note>
@@ -156,15 +146,13 @@ export function JobPanel({ jobs, games, busy, run, onJob }: Props) {
               {plan.blocked_reason && <Note>{plan.blocked_reason}</Note>}
               {plan.conflicts.length > 0 && (
                 <>
-                  <Note>
-                    以下目标存在冲突。确认后原文件会进入备份，禁用或卸载时按部署记录恢复。
-                  </Note>
+                  <Note>{t("以下目标存在冲突。确认后原文件会进入备份，禁用或卸载时按部署记录恢复。")}</Note>
                   {plan.conflicts.map((item, index) => (
                     <Note key={`conflict-${index}`}>{item}</Note>
                   ))}
                   <PanelSectionRow>
                     <ToggleField
-                      label="我确认覆盖上述冲突文件"
+                      label={t("我确认覆盖上述冲突文件")}
                       checked={acknowledged}
                       disabled={busy}
                       onChange={setAcknowledged}
@@ -182,7 +170,7 @@ export function JobPanel({ jobs, games, busy, run, onJob }: Props) {
                 }
                 onClick={() => {
                   void run(
-                    "安装任务已创建",
+                    t("安装任务已创建"),
                     () => backend.installPlan(plan.id, acknowledged),
                     (job) => {
                       onJob(job);
@@ -191,18 +179,14 @@ export function JobPanel({ jobs, games, busy, run, onJob }: Props) {
                     },
                   );
                 }}
-              >
-                确认安装
-              </Action>
+              >{t("确认安装")}</Action>
               <Action
                 disabled={busy}
                 onClick={() => {
                   setPlan(null);
                   setAcknowledged(false);
                 }}
-              >
-                关闭安装预览
-              </Action>
+              >{t("关闭安装预览")}</Action>
             </>
           )}
         </>

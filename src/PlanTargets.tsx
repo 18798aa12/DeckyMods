@@ -1,3 +1,4 @@
+import { t } from "./i18n";
 import { useState } from "react";
 import { Action, Note } from "./controls";
 
@@ -19,20 +20,16 @@ export function PlanTargets({ targets }: Props) {
         setExpanded(!expanded);
         setPage(0);
       }}>
-        {expanded ? "收起安装文件路径" : `查看安装文件路径（${targets.length}）`}
+        {expanded ? t("收起安装文件路径") : t("查看安装文件路径（{0}）", targets.length)}
       </Action>
       {expanded && (
         <>
-          <Note>第 {current + 1} / {pages} 页 · 文件 {start + 1}–{end} / {targets.length}</Note>
+          <Note>{t("第 ")}{current + 1} / {pages}{t(" 页 · 文件 ")}{start + 1}–{end} / {targets.length}</Note>
           {targets.slice(start, end).map((path, index) => (
-            <Note key={`${start + index}:${path}`}>游戏根目录/{path}</Note>
+            <Note key={`${start + index}:${path}`}>{t("游戏根目录/")}{path}</Note>
           ))}
-          <Action disabled={current === 0} onClick={() => setPage(current - 1)}>
-            上一页文件路径
-          </Action>
-          <Action disabled={current + 1 === pages} onClick={() => setPage(current + 1)}>
-            下一页文件路径
-          </Action>
+          <Action disabled={current === 0} onClick={() => setPage(current - 1)}>{t("上一页文件路径")}</Action>
+          <Action disabled={current + 1 === pages} onClick={() => setPage(current + 1)}>{t("下一页文件路径")}</Action>
         </>
       )}
     </>

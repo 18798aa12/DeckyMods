@@ -50,7 +50,7 @@ def test_apply_rejects_replaced_game_root_after_initial_fingerprint(
         (root / "data/original.bin").write_bytes(b"vanilla")
         unexpected_target = root / "data/original.bin"
         original_target = saved / "data/original.bin"
-    with pytest.raises(ModsError, match="目录|身份|变化|链接"):
+    with pytest.raises(ModsError, match="(?i)folder|directory|identity|chang|link"):
         files.apply("data/original.bin", before, after, 0o644, ".deckymods-abc123")
     assert unexpected_target.read_bytes() == b"vanilla"
     assert original_target.read_bytes() == b"vanilla"
@@ -80,7 +80,7 @@ def test_engine_does_not_recapture_replaced_root_as_trusted(filesystem, tmp_path
         return real_files(current_game, objects, **kwargs)
 
     monkeypatch.setattr(deployment, "GameFiles", replace_before_open)
-    with pytest.raises(ModsError, match="目录|身份|变化"):
+    with pytest.raises(ModsError, match="(?i)folder|directory|identity|chang"):
         engine.install(game, plan["id"], True)
     assert (root / "data/original.bin").read_bytes() == b"vanilla"
     assert (saved / "data/original.bin").read_bytes() == b"vanilla"

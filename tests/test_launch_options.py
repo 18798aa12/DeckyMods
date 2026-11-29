@@ -37,7 +37,10 @@ def test_detection_requires_reviewed_adapter_and_regular_loader(setup, tmp_path)
     assert manager.status(game) == {
         "supported": True,
         "required": True,
-        "reason": "检测到 REFramework，需要 Proton DLL 启动项；将保留已有插帧与其他参数。",
+        "reason": (
+            "REFramework was detected and needs Proton DLL launch options. Existing "
+            "frame-generation and other arguments will be preserved."
+        ),
         "app_id": "418370",
         "auto_enabled": True,
         "backup_available": False,
@@ -214,7 +217,7 @@ def test_restore_keeps_original_immutable_and_rejects_later_user_edits(setup):
     assert not manager.prepare(game, edited)["changed"]
     with pytest.raises(ModsError):
         manager.prepare(game, edited, restore=True)
-    with pytest.raises(ModsError, match="外部更改"):
+    with pytest.raises(ModsError, match="(?i)changed externally"):
         manager.prepare(game, change["after"], restore=True)
 
 
@@ -223,7 +226,7 @@ def test_auto_remerge_preserves_later_additions_and_original_backup(setup):
     complete(manager, game, "%command%")
     change = complete(manager, game, "FOO=bar %command% -windowed")
     assert change["after"] == 'FOO=bar WINEDLLOVERRIDES="dinput8.dll=n,b" %command% -windowed'
-    with pytest.raises(ModsError, match="外部更改"):
+    with pytest.raises(ModsError, match="(?i)changed externally"):
         manager.prepare(game, change["after"], restore=True)
     saved = json.loads((manager.directory / "418370.json").read_text())
     assert saved["original"] == "%command%"
@@ -234,12 +237,12 @@ def test_external_compliant_edit_permanently_disables_snapshot_restore(setup):
     change = complete(manager, game, "%command%")
     edited = change["after"] + " -windowed"
     assert not manager.prepare(game, edited)["changed"]
-    with pytest.raises(ModsError, match="外部更改"):
+    with pytest.raises(ModsError, match="(?i)changed externally"):
         manager.prepare(game, edited, restore=True)
     manager.set_auto(game, False)
     manager.set_auto(game, True)
     # Returning to an earlier known command cannot reset the monotonic safety flag.
-    with pytest.raises(ModsError, match="外部更改"):
+    with pytest.raises(ModsError, match="(?i)changed externally"):
         manager.prepare(game, change["after"], restore=True)
 
 
@@ -254,7 +257,7 @@ def test_interrupted_remerge_reconciliation_marks_external_edit_unsafe(setup):
     path.write_text(json.dumps({**saved, "restore_safe": True}))
     restarted = LaunchOptions(manager.directory)
     assert not restarted.prepare(game, change["after"])["changed"]
-    with pytest.raises(ModsError, match="外部更改"):
+    with pytest.raises(ModsError, match="(?i)changed externally"):
         restarted.prepare(game, change["after"], restore=True)
 
 
@@ -267,7 +270,7 @@ def test_backup_only_interruption_then_external_edit_disables_restore(setup):
     path.write_text(json.dumps({**saved, "pending": None}))
     restarted = LaunchOptions(manager.directory)
     change = complete(restarted, game, "%command% -windowed")
-    with pytest.raises(ModsError, match="外部更改"):
+    with pytest.raises(ModsError, match="(?i)changed externally"):
         restarted.prepare(game, change["after"], restore=True)
     assert json.loads(path.read_text())["original"] == "%command%"
 
@@ -278,7 +281,7 @@ def test_external_change_seen_during_finish_permanently_blocks_restore(setup):
     with pytest.raises(ModsError):
         manager.finish(game, change["id"], change["after"] + " -windowed")
     manager.finish(game, change["id"], change["after"])
-    with pytest.raises(ModsError, match="外部更改"):
+    with pytest.raises(ModsError, match="(?i)changed externally"):
         manager.prepare(game, change["after"], restore=True)
 
 

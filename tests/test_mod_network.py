@@ -18,11 +18,11 @@ def test_json_bounds_and_parse_errors(monkeypatch):
     monkeypatch.setattr(transport, "_once", lambda *_: Response(b'{"ok": true}'))
     assert transport.json("https://api.nexusmods.com/v1/games.json", {}) == {"ok": True}
     monkeypatch.setattr(transport, "_once", lambda *_: Response(b"<html>private detail</html>"))
-    with pytest.raises(ModsError, match="无效"):
+    with pytest.raises(ModsError, match="(?i)invalid"):
         transport.json("https://api.nexusmods.com/v1/games.json", {})
     monkeypatch.setattr(network, "MAX_JSON", 2)
     monkeypatch.setattr(transport, "_once", lambda *_: Response(b"{} "))
-    with pytest.raises(ModsError, match="过大"):
+    with pytest.raises(ModsError, match="(?i)too much|too large"):
         transport.json("https://api.nexusmods.com/v1/games.json", {})
 
 
@@ -80,7 +80,7 @@ def test_public_dns_error_is_sanitized(monkeypatch):
         raise socket.gaierror("private resolver message")
 
     monkeypatch.setattr(socket, "getaddrinfo", fail)
-    with pytest.raises(ModsError, match="解析") as failure:
+    with pytest.raises(ModsError, match="(?i)resolv") as failure:
         public_addresses("api.nexusmods.com")
     assert "private resolver" not in str(failure.value)
 
@@ -202,7 +202,7 @@ def test_redirect_loop_rejected(tmp_path, monkeypatch):
     monkeypatch.setattr(
         transport, "_once", lambda *_: Response(status=302, headers={"Location": "/loop"})
     )
-    with pytest.raises(ModsError, match="跳转次数"):
+    with pytest.raises(ModsError, match="(?i)redirect limit"):
         transport.download(
             "https://cf-files.nexusmods.com/a", tmp_path / "d", threading.Event(), lambda *_: None
         )
@@ -217,7 +217,7 @@ def test_cancel_during_download_removes_partial(tmp_path, monkeypatch):
         if done:
             cancel.set()
 
-    with pytest.raises(ModsError, match="取消"):
+    with pytest.raises(ModsError, match="(?i)cancel"):
         transport.download("https://cf-files.nexusmods.com/a", tmp_path / "d", cancel, progress)
     assert list(tmp_path.iterdir()) == []
 
@@ -303,7 +303,14 @@ def test_reject_multicast_dns(monkeypatch):
 
 
 @pytest.mark.parametrize(
-    "status,message", [(401, "登录"), (403, "权限"), (404, "不存在"), (429, "频繁"), (500, "服务")]
+    "status,message",
+    [
+        (401, "authentication"),
+        (403, "permissions"),
+        (404, "does not exist"),
+        (429, "Too many"),
+        (500, "service"),
+    ],
 )
 def test_errors_are_sanitized(status, message, monkeypatch):
     transport = SafeTransport()
@@ -569,7 +576,7 @@ def test_real_http11_cancel_during_download_releases_resources(live_keepalive_tr
         if done:
             cancelled.set()
 
-    with pytest.raises(ModsError, match="取消"):
+    with pytest.raises(ModsError, match="(?i)cancel"):
         transport.download(
             "https://cf-files.nexusmods.com/archive",
             tmp_path / "archive.zip",

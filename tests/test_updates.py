@@ -128,7 +128,7 @@ def test_signed_package_missing_runtime_is_rejected(tmp_path, signing, monkeypat
         if empty:
             archive.writestr(target, b"")
     update, _ = manager(tmp_path, signing, monkeypatch, content=output.getvalue())
-    with pytest.raises(ModsError, match="结构"):
+    with pytest.raises(ModsError, match="(?i)layout"):
         update.prepare()
 
 
@@ -142,7 +142,7 @@ def test_failed_settings_save_preserves_live_and_persisted_preferences(
         raise OSError("disk full")
 
     monkeypatch.setattr(update, "_save", fail)
-    with pytest.raises(ModsError, match="保存"):
+    with pytest.raises(ModsError, match="(?i)sav"):
         update.configure("http://192.168.50.99:8767", False)
     assert update.status() == previous
     reopened = UpdateManager(signing[0], update.directory, "0.1.2")
@@ -157,7 +157,7 @@ def test_no_source_reports_honest_disabled_download(tmp_path, signing):
     assert status["auto_check"] is True
     assert status["available"] is False
     assert not update.check_due()
-    with pytest.raises(ModsError, match="更新来源"):
+    with pytest.raises(ModsError, match="(?i)update source"):
         update.prepare()
 
 
@@ -218,7 +218,7 @@ def test_reject_tampered_signature_and_do_not_cache_available(tmp_path, signing,
     payloads["update.json"] = payloads["update.json"].replace(b"0.1.3", b"9.9.9")
     checked = update.check()
     assert not checked["available"]
-    assert checked["error"] and "签名" in checked["error"]
+    assert checked["error"] and "signature" in checked["error"]
     assert "192.168" not in checked["error"]
 
 
@@ -245,7 +245,7 @@ def test_reject_invalid_signed_manifest(tmp_path, signing, monkeypatch, override
 def test_downgrade_is_not_installable(tmp_path, signing, monkeypatch):
     update, _ = manager(tmp_path, signing, monkeypatch, content=package("0.1.1"), version="0.1.1")
     assert not update.check()["available"]
-    with pytest.raises(ModsError, match="更新"):
+    with pytest.raises(ModsError, match="(?i)update"):
         update.prepare()
 
 
@@ -253,7 +253,7 @@ def test_corrupt_artifact_rejected_even_after_good_check(tmp_path, signing, monk
     update, payloads = manager(tmp_path, signing, monkeypatch)
     update.check()
     payloads["mods.zip"] += b"tamper"
-    with pytest.raises(ModsError, match="校验"):
+    with pytest.raises(ModsError, match="(?i)validat|verif"):
         update.prepare()
     assert not list((tmp_path / "private-updates").glob("*.zip"))
 
@@ -373,7 +373,7 @@ def test_corrupt_preferences_are_visible_without_leaking_content(tmp_path, signi
     directory.mkdir()
     (directory / "preferences.json").write_text("PRIVATE garbage")
     update = UpdateManager(signing[0], directory, "0.1.2")
-    assert "无法读取" in update.status()["error"]
+    assert "Could not read" in update.status()["error"]
     assert "PRIVATE" not in update.status()["error"]
     assert update.configure("", True)["error"] is None
 
@@ -418,16 +418,16 @@ def test_transport_rejects_lan_redirect_and_bounds_content(monkeypatch):
 
     monkeypatch.setattr("decky_mods.update_feed.http.client.HTTPConnection", Connection)
     source = "http://192.168.50.10:8767"
-    with pytest.raises(ModsError, match="跳转"):
+    with pytest.raises(ModsError, match="(?i)redirect"):
         fetch(source + "/update.json", 4, source=source)
     response.status = 200
     response.headers = {}
-    with pytest.raises(ModsError, match="大小限制"):
+    with pytest.raises(ModsError, match="(?i)size limit"):
         fetch(source + "/update.json", 4, source=source)
     response.content = b"data"
     assert fetch(source + "/update.json", 4, source=source) == b"data"
     response.headers = {"Content-Length": "9"}
-    with pytest.raises(ModsError, match="大小限制"):
+    with pytest.raises(ModsError, match="(?i)size limit"):
         fetch(source + "/update.json", 4, source=source)
 
 
@@ -459,7 +459,7 @@ def test_native_installer_must_not_fetch_extra_executable_payloads(
     tmp_path, signing, monkeypatch, metadata
 ):
     update, _ = manager(tmp_path, signing, monkeypatch, content=package(metadata=metadata))
-    with pytest.raises(ModsError, match="校验"):
+    with pytest.raises(ModsError, match="(?i)validat|verif"):
         update.prepare()
 
 
@@ -468,5 +468,5 @@ def test_only_supported_decky_api_version_can_be_updated(
     tmp_path, signing, monkeypatch, api_version
 ):
     update, _ = manager(tmp_path, signing, monkeypatch, content=package(api_version=api_version))
-    with pytest.raises(ModsError, match="校验"):
+    with pytest.raises(ModsError, match="(?i)validat|verif"):
         update.prepare()

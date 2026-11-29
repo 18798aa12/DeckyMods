@@ -32,7 +32,7 @@ def handler(tmp_path, monkeypatch):
 def test_foreign_xdg_config_remains_blocked(handler, monkeypatch, tmp_path):
     nxm, _ = handler
     monkeypatch.setenv("XDG_CONFIG_HOME", str(tmp_path / "foreign"))
-    with pytest.raises(ModsError, match="当前用户"):
+    with pytest.raises(ModsError, match="(?i)current user"):
         nxm._remove_empty_default(nxm.home / ".local/share/applications")
 
 

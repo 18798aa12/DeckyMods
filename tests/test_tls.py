@@ -53,7 +53,7 @@ def test_missing_or_invalid_ca_never_disables_verification(tmp_path, monkeypatch
     context = Context(failure=True)
     monkeypatch.setattr(ssl, "create_default_context", lambda: context)
     monkeypatch.setattr(tls, "_SYSTEM_BUNDLES", (bundle,))
-    with pytest.raises(ModsError, match="证书"):
+    with pytest.raises(ModsError, match="(?i)certificate"):
         tls.trusted_context()
     assert context.check_hostname is True
     assert context.verify_mode == ssl.CERT_REQUIRED

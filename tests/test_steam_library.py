@@ -68,7 +68,7 @@ def test_actual_deck_library_contains_all_five_games_and_no_runtimes(discovery) 
             assert game["support"] == game["adapter"] == "catalog"
             assert game["nexus_domain"] == ""
             assert game["adapter_config"] == {}
-            assert any("根目录" in value and "ZIP" in value for value in game["requirements"])
+            assert any("game-root" in value and "ZIP" in value for value in game["requirements"])
             assert game["sources"] == [f"https://store.steampowered.com/app/{game['app_id']}/"]
             assert game["build_id"] == "234"
 
@@ -234,7 +234,7 @@ def test_library_and_entry_limits_report_issues(discovery, tmp_path, monkeypatch
     assert discovery.issues
     monkeypatch.setattr("decky_mods.steam_library.MAX_DIRECTORY_ENTRIES", 0)
     assert not any(game["id"] == "steam-390000001" for game in discovery.discover())
-    assert any("上限" in issue for issue in discovery.issues)
+    assert any("limit" in issue for issue in discovery.issues)
 
 
 @pytest.mark.parametrize("first_id", ["3489700", "390000000"])

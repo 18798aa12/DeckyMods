@@ -29,7 +29,7 @@ def test_installed_bit_does_not_allow_deployment_while_steam_is_updating(tmp_pat
     assert visible["installed"]
     assert visible["updating"]
     assert steam.resolve_optional("stellarblade") is None
-    with pytest.raises(ModsError, match="安装|更新|验证"):
+    with pytest.raises(ModsError, match="(?i)install|update|verif"):
         steam.resolve("stellarblade")
     assert game_directory.is_dir()
     assert list(game_directory.iterdir()) == []

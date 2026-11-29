@@ -65,7 +65,7 @@ def test_browser_handoff_preserves_profile_and_rejects_changing_method(profile_s
     instance, game, _ = profile_service
     task = instance.begin_download(game["id"], 1, 2, "method:profile-smapi")
     assert task["phase"] == "awaiting_browser"
-    with pytest.raises(ModsError, match="先选择游戏"):
+    with pytest.raises(ModsError, match="(?i)select a game"):
         instance.accept_nxm("nxm://valid", "method:profile-smapi")
     job = instance.accept_nxm("nxm://valid")
     assert instance.jobs.get(job["id"])["install_mode"] == "method:profile-smapi"

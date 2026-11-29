@@ -209,7 +209,7 @@ def test_both_preexisting_owners_fail_closed_without_mutating_game(library):
     original.close()
     current = start([reviewed()])
     before = (root / "Game.exe").read_bytes()
-    with pytest.raises(ModsError, match="身份|记录|归属"):
+    with pytest.raises(ModsError, match="(?i)identity|record|ownership"):
         current.list_games()
     assert (root / "Game.exe").read_bytes() == before
 
@@ -270,7 +270,7 @@ def test_pinned_manifest_alias_cannot_create_a_second_writer(library):
         f'"AppState" {{ "appid" "1245620" "installdir" "{APP}" "StateFlags" "4" }}'
     )
     current = start([reviewed("1245620")])
-    with pytest.raises(ModsError, match="身份|归属"):
+    with pytest.raises(ModsError, match="(?i)identity|ownership"):
         current.list_games()
     assert (root / "Game.exe").read_bytes() == b"MZgame"
 
@@ -340,7 +340,7 @@ def test_plan_reference_count_is_bounded_and_malformed_plans_fail_closed(library
         instance.engine.db.save_plan({"id": str(index), "game_id": LEGACY})
     with instance.engine.db.connection() as connection:
         source = connection if native else WithoutSQLiteJSON(connection)
-        with pytest.raises(ModsError, match="记录|状态库"):
+        with pytest.raises(ModsError, match="(?i)record|state database"):
             Database._plan_game_ids(source, 1)
         connection.execute("UPDATE plans SET data='not json'")
         with pytest.raises((ModsError, sqlite3.DatabaseError)):
@@ -353,7 +353,7 @@ def test_reference_overflow_does_not_silently_drop_owners(library, monkeypatch):
     instance.jobs.create(LEGACY, "Local task", "ready")
     instance.jobs.create("steam-1245620", "Other local task", "ready")
     monkeypatch.setattr("decky_mods.game_identities.MAX_IDENTITIES", 1)
-    with pytest.raises(ModsError, match="身份|归属"):
+    with pytest.raises(ModsError, match="(?i)identity|ownership"):
         instance.list_games()
 
 

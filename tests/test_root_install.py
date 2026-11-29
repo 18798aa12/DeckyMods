@@ -50,8 +50,12 @@ def test_preserves_wrapper_and_all_resource_extensions_without_writing(game, tmp
     assert list(Path(game["path"]).iterdir()) == []
     assert "作者要求的依赖必须先安装" in mapping["requirements"]
     warnings = " ".join(mapping["warnings"])
-    assert "根目录" in warnings and "外层目录" in warnings
-    assert "前置" in warnings and "合并配置" in warnings and "启动项" in warnings
+    assert "game root" in warnings and "outer folders" in warnings
+    assert (
+        "requirements" in warnings
+        and "merge configuration" in warnings
+        and "launch options" in warnings
+    )
 
 
 def test_root_install_roundtrip_restores_original_and_removes_added_assets(game, tmp_path):
@@ -65,7 +69,7 @@ def test_root_install_roundtrip_restores_original_and_removes_added_assets(game,
     engine = Deployment(tmp_path / "state")
     prepared = engine.prepare(game, "Explicit root MOD", staging, mapping)
     assert prepared["conflicts"] == ["settings.ini"]
-    with pytest.raises(ModsError, match="覆盖|冲突"):
+    with pytest.raises(ModsError, match="(?i)overwrit|conflict"):
         engine.install(game, prepared["id"])
     mod = engine.install(game, prepared["id"], True)
     assert (root / "settings.ini").read_bytes() == b"mod settings"
@@ -88,7 +92,7 @@ def test_loaders_are_preserved_with_execution_warning(game, tmp_path, extension)
     mapping = plan_root_files(game, staging)
     assert mapping["blocked_reason"] is None
     assert mapping["files"] == [{"source": f"loader.{extension}", "target": f"loader.{extension}"}]
-    assert "加载器" in " ".join(mapping["warnings"])
+    assert "loaders" in " ".join(mapping["warnings"])
 
 
 @pytest.mark.parametrize(
@@ -153,7 +157,7 @@ def test_unsafe_relative_paths_raise(game, tmp_path, relative):
 def test_hidden_empty_directory_is_rejected(game, tmp_path):
     staging = stage(tmp_path, {"Data/a.bin": b"asset"})
     (staging / ".ssh").mkdir()
-    with pytest.raises(ModsError, match="路径|隐藏"):
+    with pytest.raises(ModsError, match="(?i)path|hidden"):
         plan_root_files(game, staging)
 
 
@@ -200,7 +204,7 @@ def test_target_symlink_cannot_escape_deployment(game, tmp_path):
     mapping = plan_root_files(game, staging)
     engine = Deployment(tmp_path / "state")
     prepared = engine.prepare(game, "root MOD", staging, mapping)
-    assert not prepared["can_install"] and "链接" in prepared["blocked_reason"]
+    assert not prepared["can_install"] and "symbolic link" in prepared["blocked_reason"]
     assert (outside / "data.bin").read_bytes() == b"private"
 
 
@@ -260,7 +264,7 @@ def test_external_changes_are_preserved_when_uninstalling(game, tmp_path):
     mod = engine.install(game, plan["id"])
     target = Path(game["path"]) / "Data/a.bin"
     target.write_bytes(b"external update")
-    with pytest.raises(ModsError, match="修改|冲突"):
+    with pytest.raises(ModsError, match="(?i)chang|modif|conflict"):
         engine.uninstall(game, mod["id"])
     assert target.read_bytes() == b"external update"
 
@@ -272,7 +276,7 @@ def test_unreadable_staged_file_has_actionable_sanitized_error(game, tmp_path, m
         raise PermissionError("private filesystem detail")
 
     monkeypatch.setattr("decky_mods.root_install.os.open", unreadable)
-    with pytest.raises(ModsError, match="重新导入") as caught:
+    with pytest.raises(ModsError, match="(?i)import again") as caught:
         plan_root_files(game, staging)
     assert "private" not in str(caught.value)
 
@@ -286,7 +290,7 @@ def test_unreadable_subdirectory_never_produces_partial_plan(game, tmp_path, mon
         return iter(())
 
     monkeypatch.setattr("decky_mods.root_install.os.walk", unreadable_walk)
-    with pytest.raises(ModsError, match="完整读取") as caught:
+    with pytest.raises(ModsError, match="(?i)read completely") as caught:
         plan_root_files(game, staging)
     assert "private" not in str(caught.value)
 
@@ -296,4 +300,4 @@ def test_root_install_rejects_case_mismatch_with_existing_game_paths(game, tmp_p
     (root / "Data").mkdir()
     (root / "Data/config.ini").write_bytes(b"original")
     mapping = plan_root_files(game, stage(tmp_path, {"data/config.ini": b"mod"}))
-    assert mapping["blocked_reason"] and "大小写" in mapping["blocked_reason"]
+    assert mapping["blocked_reason"] and "case" in mapping["blocked_reason"]

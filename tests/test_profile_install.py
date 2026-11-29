@@ -272,7 +272,7 @@ def test_smapi_manifest_declares_specific_unverified_prerequisites(layout):
         "2.0",
         "Example.Required",
         "3.0",
-        "未验证",
+        "not verified",
     ):
         assert expected in prerequisites
     assert "Example.Optional" not in prerequisites

@@ -92,11 +92,11 @@ def test_network_failure_retains_local_metadata_and_safe_error(details, tmp_path
     store, nexus = details
     root = extracted(tmp_path, {"modinfo.ini": "[Mod]\nauthor=Author\ndescription=Offline details"})
     store.remember(MOD_ID, store.capture(root, None, "package.zip", GAME))
-    nexus.error = ModsError("请先绑定 Nexus 个人 API Key")
+    nexus.error = ModsError("Bind a personal Nexus API key")
     result = store.get(GAME, {**MOD, "nexus_mod_id": 162})
     assert result["description"] == "Offline details"
     assert result["origin"] == "local"
-    assert "请先绑定" in result["error"]
+    assert "Bind a personal Nexus API key" in result["error"]
     assert result["page_url"].endswith("/mods/162")
 
 
@@ -283,7 +283,7 @@ def test_ambiguous_modinfo_does_not_attribute_one_author_to_bundle(details, tmp_
     result = details[0].get(GAME, {**MOD, "details": metadata})
     assert result["author"] == ""
     assert result["description"] == "Bundle instructions"
-    assert "多个" in result["error"]
+    assert "multiple" in result["error"]
 
 
 def test_invalid_modinfo_falls_back_to_readme(details, tmp_path):

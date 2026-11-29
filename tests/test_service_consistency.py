@@ -88,7 +88,7 @@ def test_restore_cannot_disable_flags_during_resource_activation(service, monkey
         finally:
             release.set()
         activation.result(timeout=5)
-        with pytest.raises(ModsError, match="禁用"):
+        with pytest.raises(ModsError, match="(?i)disable"):
             restoration.result(timeout=5)
     assert test_service.wait_job(instance, job["id"])["phase"] == "complete"
     assert instance.get_resident_status(game["id"])["loose_enabled"]

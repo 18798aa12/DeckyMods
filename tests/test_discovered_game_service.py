@@ -43,7 +43,7 @@ def dynamic_service(tmp_path, monkeypatch):
 @pytest.mark.parametrize("operation", ["resolve", "download"])
 def test_unmapped_games_block_nexus_before_any_network_call(dynamic_service, operation):
     service, _, _ = dynamic_service
-    with pytest.raises(ModsError, match="本地.*压缩包|本地.*ZIP"):
+    with pytest.raises(ModsError, match="(?i)local.*archive|local.*ZIP"):
         if operation == "resolve":
             service.resolve_mod("steam-390000001", "123")
         else:

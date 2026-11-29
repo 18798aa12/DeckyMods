@@ -168,7 +168,7 @@ def test_temporary_unlink_failure_rolls_back_and_allows_retry(installation, tmp_
 
     with monkeypatch.context() as patch:
         patch.setattr(gamefs.os, "unlink", fail_old_file_unlink)
-        with pytest.raises(ModsError, match="失败|恢复"):
+        with pytest.raises(ModsError, match="(?i)fail|recover|restor"):
             engine.install(game, plan["id"], True)
     assert fired
     assert_originals(root, originals)
@@ -251,7 +251,7 @@ def test_recovery_preserves_external_file_displaced_by_interrupted_rollback(
     before_recovery = {path.name: path.read_bytes() for path in root.iterdir()}
     assert b"external while restoring original" in before_recovery.values()
     final_restart = Deployment(tmp_path / "state")
-    with pytest.raises(ModsError, match="恢复|修改|保留"):
+    with pytest.raises(ModsError, match="(?i)recover|restor|chang|modif|preserv"):
         final_restart.recover(game)
     assert {path.name: path.read_bytes() for path in root.iterdir()} == before_recovery
     assert final_restart.db.pending(game["id"])
@@ -281,7 +281,7 @@ def test_recovery_validates_displaced_external_bytes_before_changing_target(
     assert b"external save after checksum" in before_recovery.values()
 
     restarted = Deployment(tmp_path / "state")
-    with pytest.raises(ModsError, match="恢复|修改|保留"):
+    with pytest.raises(ModsError, match="(?i)recover|restor|chang|modif|preserv"):
         restarted.recover(game)
     assert {path.name: path.read_bytes() for path in root.iterdir()} == before_recovery
     assert restarted.db.pending(game["id"])
@@ -301,7 +301,7 @@ def test_metadata_commit_failure_restores_files_and_keeps_plan_retryable(
 
     with monkeypatch.context() as patch:
         patch.setattr(engine.db, "finish", fail_metadata_commit)
-        with pytest.raises(ModsError, match="失败|恢复"):
+        with pytest.raises(ModsError, match="(?i)fail|recover|restor"):
             engine.install(game, plan["id"], True)
     assert_originals(root, originals)
     assert engine.list_mods(game["id"]) == []
@@ -319,7 +319,7 @@ def test_corrupt_object_is_rejected_before_any_game_file_changes(installation, t
     corrupt = engine.objects.path(stored_plan["mod"]["files"][1]["hash"])
     corrupt.chmod(0o600)
     corrupt.write_bytes(b"corrupted cache")
-    with pytest.raises(ModsError, match="校验|对象|备份"):
+    with pytest.raises(ModsError, match="(?i)validat|verif|object|backup"):
         engine.install(game, plan["id"], True)
     assert_originals(root, originals)
     assert engine.db.pending(game["id"]) == []
@@ -335,7 +335,7 @@ def test_corrupt_baseline_does_not_remove_the_working_mod(installation, tmp_path
     backup = engine.objects.path(baseline)
     backup.chmod(0o600)
     backup.write_bytes(b"corrupt original backup")
-    with pytest.raises(ModsError, match="校验|对象|备份"):
+    with pytest.raises(ModsError, match="(?i)validat|verif|object|backup"):
         engine.uninstall(game, mod["id"])
     assert (root / "a.bin").read_bytes() == b"mod-a.bin"
     assert engine.list_mods(game["id"])[0]["enabled"]
@@ -349,7 +349,7 @@ def test_casefold_collision_across_mods_is_not_deployed(installation, tmp_path):
     try:
         second_plan = make_plan(engine, game, tmp_path, ("textures/hero.pak",), "second")
     except ModsError as error:
-        assert "大小写" in str(error) or "冲突" in str(error)
+        assert "case" in str(error) or "conflict" in str(error)
     else:
         assert not second_plan["can_install"]
         with pytest.raises(ModsError):

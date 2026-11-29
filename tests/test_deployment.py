@@ -30,7 +30,7 @@ def test_install_conflict_ack_disable_restore_and_uninstall(tmp_path, game):
     engine = Deployment(tmp_path / "state")
     plan = prepare(engine, game, tmp_path)
     assert plan["conflicts"] == ["original.txt"]
-    with pytest.raises(ModsError, match="冲突|覆盖"):
+    with pytest.raises(ModsError, match="(?i)conflict|overwrit"):
         engine.install(game, plan["id"])
     mod = engine.install(game, plan["id"], allow_conflicts=True)
     assert Path(game["path"], "original.txt").read_bytes() == b"mod"
@@ -70,7 +70,7 @@ def test_external_changes_are_never_overwritten(tmp_path, game, action):
     mod = engine.install(game, prepare(engine, game, tmp_path)["id"], True)
     target = Path(game["path"], "original.txt")
     target.write_bytes(b"external update")
-    with pytest.raises(ModsError, match="修改|冲突"):
+    with pytest.raises(ModsError, match="(?i)chang|modif|conflict"):
         if action == "disable":
             engine.set_enabled(game, mod["id"], False)
         elif action == "uninstall":
@@ -88,7 +88,7 @@ def test_target_symlink_and_game_build_change_reject_plan(tmp_path, game):
     with pytest.raises(ModsError):
         prepare(engine, game, tmp_path, target="linked/escape")
     plan = prepare(engine, game, tmp_path)
-    with pytest.raises(ModsError, match="版本|变化|重新"):
+    with pytest.raises(ModsError, match="(?i)version|chang|again"):
         engine.install({**game, "build_id": "2"}, plan["id"], True)
     assert not (outside / "escape").exists()
 
@@ -118,7 +118,7 @@ def test_recovery_preserves_changes_made_after_crash(tmp_path, game):
     target = Path(game["path"], "original.txt")
     target.write_bytes(b"external")
     recovered = Deployment(tmp_path / "state")
-    with pytest.raises(ModsError, match="恢复|修改|冲突"):
+    with pytest.raises(ModsError, match="(?i)recover|restor|chang|modif|conflict"):
         recovered.recover(game)
     assert target.read_bytes() == b"external"
 
@@ -134,7 +134,7 @@ def test_blocked_layout_running_game_and_tampered_object_fail(tmp_path, game):
     assert not plan["can_install"]
     with pytest.raises(ModsError):
         engine.install(game, plan["id"])
-    with pytest.raises(ModsError, match="运行"):
+    with pytest.raises(ModsError, match="(?i)running"):
         prepare(engine, {**game, "running": True}, tmp_path)
 
 

@@ -31,7 +31,7 @@ def test_late_bind_cannot_restore_or_replace_newer_account(client, monkeypatch, 
                 nexus.bind("new-key")
         finally:
             release.set()
-        with pytest.raises(ModsError, match="取消|变更"):
+        with pytest.raises(ModsError, match="(?i)cancel|chang"):
             pending.result(timeout=5)
     expected = None if newer_action == "disconnect" else 22
     assert nexus.status()["user_id"] == expected
@@ -174,7 +174,7 @@ def test_rejects_expired_mismatched_grants(client, overrides):
 def test_rejects_download_mismatched_identity_and_missing_grant(client, tmp_path):
     nexus, _ = client
     args = ("stellarblade", 5, 10, tmp_path / "d", threading.Event(), lambda *_: None)
-    with pytest.raises(ModsError, match="网页"):
+    with pytest.raises(ModsError, match="(?i)website"):
         nexus.download(*args)
     with pytest.raises(ModsError):
         nexus.download(*args, nxm_uri=grant().replace("/files/10", "/files/11"))
@@ -185,7 +185,7 @@ def test_cancel_before_network(client, tmp_path):
     cancel = threading.Event()
     cancel.set()
     before = len(calls)
-    with pytest.raises(ModsError, match="取消"):
+    with pytest.raises(ModsError, match="(?i)cancel"):
         nexus.download(
             "stellarblade", 5, 10, tmp_path / "d", cancel, lambda *_: None, nxm_uri=grant()
         )
@@ -207,7 +207,7 @@ def test_bind_validation_failure_does_not_replace_good_account(client, monkeypat
     nexus, _ = client
 
     def reject(*_):
-        raise ModsError("Nexus 登录失效，请重新绑定 API Key")
+        raise ModsError("Nexus authentication expired. Bind the API key again.")
 
     monkeypatch.setattr(nexus.transport, "json", reject)
     with pytest.raises(ModsError):

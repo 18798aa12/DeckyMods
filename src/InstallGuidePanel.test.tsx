@@ -25,8 +25,8 @@ const guide: InstallGuide = {
 beforeEach(() => { mocks.getInstallGuide.mockResolvedValue(guide); });
 afterEach(() => { cleanup(); vi.resetAllMocks(); });
 const expand = async (): Promise<void> => {
-  fireEvent.click(screen.getByRole("button", { name: "展开安装指南" }));
-  await screen.findByText("资料核查：2026-10-19");
+  fireEvent.click(screen.getByRole("button", { name: "Expand installation guide" }));
+  await screen.findByText("Sources checked: 2026-10-19");
 };
 
 describe("per-game installation guides", () => {
@@ -36,13 +36,13 @@ describe("per-game installation guides", () => {
     await expand();
     expect(mocks.getInstallGuide).toHaveBeenCalledWith(game.id);
     expect(screen.queryByText("Mods/<Mod>/")).toBeNull();
-    fireEvent.click(screen.getByRole("button", { name: "展开：SMAPI 内容包" }));
-    expect(screen.getByText("版本：SMAPI 4.x / 游戏 1.6")).toBeTruthy();
-    expect(screen.getByText("目标：Mods/<Mod>/")).toBeTruthy();
-    expect(screen.getByText("格式：manifest.json")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Expand: SMAPI 内容包" }));
+    expect(screen.getByText("Version: SMAPI 4.x / 游戏 1.6")).toBeTruthy();
+    expect(screen.getByText("Destination: Mods/<Mod>/")).toBeTruthy();
+    expect(screen.getByText("Format: manifest.json")).toBeTruthy();
     expect(screen.getByText("检查 ContentPackFor 依赖")).toBeTruthy();
-    fireEvent.click(screen.getByRole("button", { name: "收起安装指南" }));
-    fireEvent.click(screen.getByRole("button", { name: "展开安装指南" }));
+    fireEvent.click(screen.getByRole("button", { name: "Collapse installation guide" }));
+    fireEvent.click(screen.getByRole("button", { name: "Expand installation guide" }));
     expect(mocks.getInstallGuide).toHaveBeenCalledTimes(1);
   });
 
@@ -50,14 +50,14 @@ describe("per-game installation guides", () => {
     const select = vi.fn();
     const ui = render(<InstallGuidePanel game={game} busy={false} selectedMode="auto" onSelectMode={select} />);
     await expand();
-    fireEvent.click(screen.getByRole("button", { name: "展开：SMAPI 内容包" }));
-    fireEvent.click(screen.getByRole("button", { name: "选择安装方式：SMAPI 内容包" }));
+    fireEvent.click(screen.getByRole("button", { name: "Expand: SMAPI 内容包" }));
+    fireEvent.click(screen.getByRole("button", { name: "Choose installation method: SMAPI 内容包" }));
     expect(select).toHaveBeenCalledWith("game_root");
     ui.rerender(<InstallGuidePanel game={game} busy={false} selectedMode="game_root" onSelectMode={select} />);
-    expect(screen.getByText("当前安装方式：SMAPI 内容包")).toBeTruthy();
-    fireEvent.click(screen.getByRole("button", { name: "展开：旧版 XNB 替换" }));
-    expect(screen.getByText("需按作者说明手动安装或使用外部工具。此路线不会由插件自动执行。")).toBeTruthy();
-    expect(screen.queryByRole("button", { name: "选择安装方式：旧版 XNB 替换" })).toBeNull();
+    expect(screen.getByText("Current installation method: SMAPI 内容包")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Expand: 旧版 XNB 替换" }));
+    expect(screen.getByText("Install manually or use an external tool following the author's instructions. The plugin does not execute this method automatically.")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Choose installation method: 旧版 XNB 替换" })).toBeNull();
   });
 
   it.each([
@@ -70,8 +70,8 @@ describe("per-game installation guides", () => {
     const select = vi.fn();
     render(<InstallGuidePanel game={{ ...game, ...changed }} busy={busy} selectedMode="auto" onSelectMode={select} />);
     await expand();
-    fireEvent.click(screen.getByRole("button", { name: "展开：SMAPI 内容包" }));
-    const button = screen.getByRole("button", { name: "选择安装方式：SMAPI 内容包" }) as HTMLButtonElement;
+    fireEvent.click(screen.getByRole("button", { name: "Expand: SMAPI 内容包" }));
+    const button = screen.getByRole("button", { name: "Choose installation method: SMAPI 内容包" }) as HTMLButtonElement;
     expect(button.disabled).toBe(true);
     fireEvent.click(button);
     expect(select).not.toHaveBeenCalled();
@@ -80,12 +80,12 @@ describe("per-game installation guides", () => {
   it("allows retry after a redacted failure without losing the folded structure", async () => {
     mocks.getInstallGuide.mockRejectedValueOnce(new Error("token=synthetic-secret https://private.example/grant"));
     render(<InstallGuidePanel game={game} busy={false} selectedMode="auto" onSelectMode={vi.fn()} />);
-    fireEvent.click(screen.getByRole("button", { name: "展开安装指南" }));
-    expect((await screen.findByRole("alert")).textContent).toContain("无法读取安装指南");
+    fireEvent.click(screen.getByRole("button", { name: "Expand installation guide" }));
+    expect((await screen.findByRole("alert")).textContent).toContain("Could not read the installation guide");
     expect(document.body.textContent).not.toContain("synthetic-secret");
     expect(document.body.textContent).not.toContain("private.example");
-    fireEvent.click(screen.getByRole("button", { name: "重试读取安装指南" }));
-    await screen.findByText("资料核查：2026-10-19");
+    fireEvent.click(screen.getByRole("button", { name: "Retry loading installation guide" }));
+    await screen.findByText("Sources checked: 2026-10-19");
     expect(screen.queryByRole("alert")).toBeNull();
     expect(screen.queryByText("Mods/<Mod>/")).toBeNull();
   });
@@ -95,13 +95,13 @@ describe("per-game installation guides", () => {
     mocks.getInstallGuide.mockImplementationOnce(() => new Promise<InstallGuide>((resolve) => { old = resolve; }));
     const select = vi.fn();
     const ui = render(<InstallGuidePanel game={game} busy={false} selectedMode="game_root" onSelectMode={select} />);
-    fireEvent.click(screen.getByRole("button", { name: "展开安装指南" }));
+    fireEvent.click(screen.getByRole("button", { name: "Expand installation guide" }));
     const next = { ...game, id: "other", name: "Other" };
     ui.rerender(<InstallGuidePanel game={next} busy={false} selectedMode="game_root" onSelectMode={select} />);
     expect(select).toHaveBeenCalledWith("auto");
     await act(async () => { old?.(guide); });
-    expect(screen.queryByText("资料核查：2026-10-19")).toBeNull();
-    expect(screen.queryByRole("button", { name: "展开：SMAPI 内容包" })).toBeNull();
+    expect(screen.queryByText("Sources checked: 2026-10-19")).toBeNull();
+    expect(screen.queryByRole("button", { name: "Expand: SMAPI 内容包" })).toBeNull();
     expect(mocks.getInstallGuide).toHaveBeenCalledTimes(1);
   });
 
@@ -113,26 +113,26 @@ describe("per-game installation guides", () => {
     const select = vi.fn();
     const ui = render(<InstallGuidePanel game={game} busy={false} selectedMode="game_root" onSelectMode={select} />);
     await expand();
-    fireEvent.click(screen.getByRole("button", { name: "展开：SMAPI 内容包" }));
+    fireEvent.click(screen.getByRole("button", { name: "Expand: SMAPI 内容包" }));
     ui.rerender(<InstallGuidePanel game={{ ...game, ...changed }} busy={false} selectedMode="game_root" onSelectMode={select} />);
-    expect(screen.queryByText("目标：Mods/<Mod>/")).toBeNull();
+    expect(screen.queryByText("Destination: Mods/<Mod>/")).toBeNull();
     expect(select).toHaveBeenCalledWith("auto");
-    expect(screen.getByRole("button", { name: "展开安装指南" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Expand installation guide" })).toBeTruthy();
   });
 
   it("rejects a mismatched guide response instead of enabling methods for another game", async () => {
     mocks.getInstallGuide.mockResolvedValue({ ...guide, game_id: "wrong" });
     render(<InstallGuidePanel game={game} busy={false} selectedMode="auto" onSelectMode={vi.fn()} />);
-    fireEvent.click(screen.getByRole("button", { name: "展开安装指南" }));
-    expect((await screen.findByRole("alert")).textContent).toContain("无法读取安装指南");
-    expect(screen.queryByRole("button", { name: "展开：SMAPI 内容包" })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Expand installation guide" }));
+    expect((await screen.findByRole("alert")).textContent).toContain("Could not read the installation guide");
+    expect(screen.queryByRole("button", { name: "Expand: SMAPI 内容包" })).toBeNull();
   });
 
   it("opens only vetted sources and never renders credential-bearing links", async () => {
     mocks.getInstallGuide.mockResolvedValue({ ...guide, sources: [...guide.sources, "https://github.com/x?token=synthetic-secret", "https://127.0.0.1/private"] });
     render(<InstallGuidePanel game={game} busy={false} selectedMode="auto" onSelectMode={vi.fn()} />);
     await expand();
-    fireEvent.click(screen.getByRole("button", { name: "打开来源：github.com" }));
+    fireEvent.click(screen.getByRole("button", { name: "Open source: github.com" }));
     expect(mocks.external).toHaveBeenCalledWith("https://github.com/Pathoschild/SMAPI");
     expect(document.body.textContent).not.toContain("synthetic-secret");
     expect(document.body.textContent).not.toContain("127.0.0.1");
@@ -142,9 +142,9 @@ describe("per-game installation guides", () => {
     let finish: ((value: InstallGuide) => void) | undefined;
     mocks.getInstallGuide.mockImplementation(() => new Promise<InstallGuide>((resolve) => { finish = resolve; }));
     const ui = render(<StrictMode><InstallGuidePanel game={game} busy={false} selectedMode="auto" onSelectMode={vi.fn()} /></StrictMode>);
-    fireEvent.click(screen.getByRole("button", { name: "展开安装指南" }));
-    fireEvent.click(screen.getByRole("button", { name: "收起安装指南" }));
-    fireEvent.click(screen.getByRole("button", { name: "展开安装指南" }));
+    fireEvent.click(screen.getByRole("button", { name: "Expand installation guide" }));
+    fireEvent.click(screen.getByRole("button", { name: "Collapse installation guide" }));
+    fireEvent.click(screen.getByRole("button", { name: "Expand installation guide" }));
     expect(mocks.getInstallGuide).toHaveBeenCalledTimes(1);
     ui.unmount();
     await act(async () => { finish?.(guide); });

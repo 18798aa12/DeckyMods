@@ -46,7 +46,7 @@ describe("native Steam launch options bridge", () => {
   it.each(["", "0", "-1", "01", "1.1", "1e3", "418370x", "4294967296"])(
     "rejects an invalid Steam app ID %s before reading",
     async (appId) => {
-      await expect(readLaunchOptions(appId)).rejects.toThrow("游戏编号");
+      await expect(readLaunchOptions(appId)).rejects.toThrow("game ID");
       expect(getDetails).not.toHaveBeenCalled();
     },
   );
@@ -59,7 +59,7 @@ describe("native Steam launch options bridge", () => {
   it("does not mistake missing details for empty launch options", async () => {
     getDetails.mockReturnValue({});
     const result = expect(readLaunchOptions("418370")).rejects.toThrow(
-      "启动选项",
+      /launch[- ]option/i,
     );
     await vi.runAllTimersAsync();
     await result;
@@ -78,7 +78,7 @@ describe("native Steam launch options bridge", () => {
     async (command) => {
       await expect(
         writeLaunchOptions("418370", "", command),
-      ).rejects.toThrow("启动选项");
+      ).rejects.toThrow(/launch[- ]option/i);
       expect(getDetails).not.toHaveBeenCalled();
       expect(setOptions).not.toHaveBeenCalled();
     },
@@ -87,16 +87,16 @@ describe("native Steam launch options bridge", () => {
   it("bounds launch options by UTF-8 bytes", async () => {
     await expect(
       writeLaunchOptions("418370", "", "中".repeat(6000)),
-    ).rejects.toThrow("启动选项");
+    ).rejects.toThrow(/launch[- ]option/i);
     expect(setOptions).not.toHaveBeenCalled();
   });
 
   it("rejects invalid previous commands and unsafe native contents", async () => {
     await expect(
       writeLaunchOptions("418370", "old\ncommand", ""),
-    ).rejects.toThrow("启动选项");
+    ).rejects.toThrow(/launch[- ]option/i);
     getDetails.mockReturnValue({ strLaunchOptions: "native\0command" });
-    await expect(readLaunchOptions("418370")).rejects.toThrow("启动选项");
+    await expect(readLaunchOptions("418370")).rejects.toThrow(/launch[- ]option/i);
     expect(setOptions).not.toHaveBeenCalled();
   });
 
@@ -104,7 +104,7 @@ describe("native Steam launch options bridge", () => {
     getDetails.mockReturnValue({ strLaunchOptions: "user changed this" });
     await expect(
       writeLaunchOptions("418370", "%command%", "new %command%"),
-    ).rejects.toThrow("已变化");
+    ).rejects.toThrow("changed");
     expect(setOptions).not.toHaveBeenCalled();
   });
 
@@ -122,7 +122,7 @@ describe("native Steam launch options bridge", () => {
     getDetails.mockReturnValue({ strLaunchOptions: "changed" });
     await expect(
       writeLaunchOptions("418370", "%command%", "%command%"),
-    ).rejects.toThrow("已变化");
+    ).rejects.toThrow("changed");
     expect(setOptions).not.toHaveBeenCalled();
   });
 
@@ -154,7 +154,7 @@ describe("native Steam launch options bridge", () => {
     getDetails.mockReturnValue({ strLaunchOptions: "before" });
     const result = expect(
       writeLaunchOptions("418370", "before", "after"),
-    ).rejects.toThrow("检查");
+    ).rejects.toThrow("Review");
     await vi.advanceTimersByTimeAsync(2000);
     await result;
     expect(setOptions).toHaveBeenCalledOnce();

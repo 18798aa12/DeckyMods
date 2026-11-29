@@ -103,7 +103,7 @@ def test_discovery_rejects_common_child_symlink_escape(tmp_path: Path) -> None:
     outside = tmp_path / "private"
     outside.mkdir()
     (common / "StellarBlade").symlink_to(outside, target_is_directory=True)
-    with pytest.raises(ModsError, match="安装"):
+    with pytest.raises(ModsError, match="(?i)install"):
         SteamDiscovery(load_catalog(ROOT), tmp_path).resolve("stellarblade")
 
 

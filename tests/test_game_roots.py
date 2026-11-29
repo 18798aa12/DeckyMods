@@ -84,7 +84,7 @@ def test_manual_root_rejects_nested_proton_container(roots):
     root = home / "Games/pfx/drive_c/Game"
     root.mkdir(parents=True)
     (root / "game.exe").write_bytes(b"MZ")
-    with pytest.raises(ModsError, match="容器"):
+    with pytest.raises(ModsError, match="(?i)container"):
         resolver.configure("demo", "manual", str(root))
 
 
@@ -93,7 +93,7 @@ def test_two_games_cannot_share_one_manual_root(roots):
     root = game_directory(home)
     resolver.configure("demo", "manual", str(root))
     discovery.game = {**discovery.game, "id": "second"}
-    with pytest.raises(ModsError, match="另一个游戏"):
+    with pytest.raises(ModsError, match="(?i)another game"):
         resolver.configure("second", "manual", str(root))
 
 
@@ -116,7 +116,7 @@ def test_manual_running_game_without_catalog_appid_blocks_changes(
     monkeypatch.setattr(steam, "_PROC_ROOT", proc.parent)
     monkeypatch.setattr(steam.sys, "platform", "linux")
     assert resolver.resolve("demo")["running"]
-    with pytest.raises(ModsError, match="退出游戏"):
+    with pytest.raises(ModsError, match="(?i)exit the game"):
         resolver.configure("demo", "auto", "")
 
 
@@ -128,7 +128,7 @@ def test_manual_game_roots_must_not_overlap(roots):
     nested.mkdir()
     (nested / "nested.exe").write_bytes(b"MZ")
     discovery.game = {**discovery.game, "id": "second"}
-    with pytest.raises(ModsError, match="另一个游戏"):
+    with pytest.raises(ModsError, match="(?i)another game"):
         resolver.configure("second", "manual", str(nested))
 
 

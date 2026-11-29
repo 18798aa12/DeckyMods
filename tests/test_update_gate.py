@@ -28,5 +28,5 @@ def test_plugin_update_uses_active_maintenance_and_conservative_legacy_fallback(
 def test_running_game_still_blocks_plugin_update_even_with_paused_download(service):
     instance, game, _ = service
     instance.discovery.game = {**game, "running": True, "updating": True, "update_active": False}
-    with pytest.raises(ModsError, match="退出游戏"):
+    with pytest.raises(ModsError, match="(?i)exit the game"):
         instance.prepare_update()

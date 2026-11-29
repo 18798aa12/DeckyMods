@@ -47,8 +47,8 @@ def test_import_picker_uses_standard_downloads_before_other_xdg_directories(tmp_
     if download == "outside":
         configured = outside
     elif download in {"symlink", "ancestor_symlink"}:
-        (home / "链接").symlink_to(outside, target_is_directory=True)
-        configured = home / "链接"
+        (home / "symbolic link").symlink_to(outside, target_is_directory=True)
+        configured = home / "symbolic link"
         if download == "ancestor_symlink":
             configured /= "nested"
     (home / ".config/user-dirs.dirs").write_text(

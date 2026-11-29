@@ -80,7 +80,7 @@ def test_each_modern_title_maps_loose_resources_with_shared_config(
         }
     ]
     assert result.get("config_requirements", []) == []
-    assert any("游戏内" in warning for warning in result["warnings"])
+    assert any("in-game" in warning for warning in result["warnings"])
 
 
 @pytest.mark.parametrize("ident", MODERN_RE)
@@ -144,7 +144,7 @@ def test_false_flags_produce_safe_mapping_and_explicit_preparation_requirement(
     result = plan(tmp_path, ["natives/STM/object.mesh.123"])
     assert result["blocked_reason"] is None
     assert result["config_requirements"] == [LOOSE_KEY]
-    assert any("确认安装" in item for item in result["warnings"])
+    assert any("Confirming installation" in item for item in result["warnings"])
     assert read_reframework_flags(tmp_path)[LOOSE_KEY] is False
 
 
@@ -252,7 +252,7 @@ def test_rt_nonrt_warning_never_claims_directory_proves_compatibility(
     configured(tmp_path)
     result = plan(tmp_path, [f"natives/{variant}/object.mesh.123"], ident)
     assert result["blocked_reason"] is None
-    assert any("RT" in warning and "非 RT" in warning for warning in result["warnings"])
+    assert any("RT" in warning and "non-RT" in warning for warning in result["warnings"])
 
 
 @pytest.mark.parametrize(

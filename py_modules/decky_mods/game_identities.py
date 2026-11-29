@@ -7,13 +7,14 @@ from pathlib import Path
 
 from ._nexus_private import read_json
 from .errors import ModsError
+from .i18n import tr
 from .paths import atomic_write, private_directory
 from .steam_library import InstallationRoots, discovered_entry, valid_app_id
 
 MAX_IDENTITIES = 4096
 MAX_LEDGER_BYTES = 16 * 1024 * 1024
 _IDENT = re.compile(r"[a-z0-9][a-z0-9-]{0,79}\Z")
-_ERROR = "游戏身份归属记录无效或冲突，请保留私有设置和 MOD 备份后检查记录"
+_ERROR = tr("游戏身份归属记录无效或冲突，请保留私有设置和 MOD 备份后检查记录")
 _LIVE_FIELDS = ("path", "app_id", "build_id", "running", "updating", "update_active")
 
 
@@ -107,7 +108,7 @@ class GameIdentities:
                 ident: {
                     "id": ident,
                     "app_id": app_id,
-                    "name": name if _valid_name(name) else f"Steam 游戏 {app_id}",
+                    "name": name if _valid_name(name) else tr("Steam 游戏 {v0}", v0=app_id),
                 },
             }
         if len(identities) > MAX_IDENTITIES:
@@ -125,7 +126,7 @@ class GameIdentities:
         try:
             atomic_write(self.path, payload)
         except OSError:
-            raise ModsError("无法安全保存游戏身份归属，请检查私有设置目录") from None
+            raise ModsError(tr("无法安全保存游戏身份归属，请检查私有设置目录")) from None
         self.identities = identities
 
     def _legacy_game(self, owner: dict, games: list[dict]) -> dict:
@@ -181,6 +182,6 @@ class GameIdentities:
                         ):
                             raise ModsError(_ERROR)
                 except OSError:
-                    raise ModsError("游戏目录已变化，请刷新游戏库后重试") from None
+                    raise ModsError(tr("游戏目录已变化，请刷新游戏库后重试")) from None
             self._save(identities)
             return result

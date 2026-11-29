@@ -12,6 +12,7 @@ from urllib.parse import urlsplit
 
 from ._nexus_private import read_json
 from .errors import ModsError
+from .i18n import tr
 from .nexus import DOMAIN, MOD_PATH, NexusClient
 from .paths import atomic_write, private_directory
 
@@ -137,10 +138,10 @@ def _read_note(root: Path, relative: Path) -> str:
         with os.fdopen(file_descriptor, "rb") as source:
             info = os.fstat(source.fileno())
             if not stat.S_ISREG(info.st_mode) or info.st_nlink != 1 or info.st_size > _LIMIT:
-                raise ModsError("档案说明文件过大或类型不安全，未读取")
+                raise ModsError(tr("档案说明文件过大或类型不安全，未读取"))
             contents = source.read(_LIMIT + 1)
             if len(contents) > _LIMIT:
-                raise ModsError("档案说明文件过大，未读取")
+                raise ModsError(tr("档案说明文件过大，未读取"))
             return contents.decode("utf-8-sig", errors="replace")
     finally:
         os.close(descriptor)
@@ -187,10 +188,10 @@ class ModDetails:
             "reference_id": _number((identity or {}).get("mod_id")),
         }
         paths, truncated = _notes(extracted)
-        warning = "档案说明文件数量较多，仅检查了有界范围" if truncated else None
+        warning = tr("档案说明文件数量较多，仅检查了有界范围") if truncated else None
         ini = [path for path in paths if path.name.casefold() == "modinfo.ini"]
         if len(ini) > 1:
-            warning = "压缩包有多个 modinfo.ini，未猜测使用哪个 MOD 的信息"
+            warning = tr("压缩包有多个 modinfo.ini，未猜测使用哪个 MOD 的信息")
         elif ini:
             try:
                 text = _read_note(extracted, ini[0])
@@ -220,7 +221,7 @@ class ModDetails:
                         ),
                     }
             except (OSError, ValueError, configparser.Error, ModsError):
-                warning = "档案 modinfo.ini 无法安全读取，已保留 MOD 文件安装流程"
+                warning = tr("档案 modinfo.ini 无法安全读取，已保留 MOD 文件安装流程")
         if not metadata.get("description"):
             readmes = [path for path in paths if path.name.casefold() != "modinfo.ini"]
             if readmes:
@@ -230,7 +231,7 @@ class ModDetails:
                         "description": _plain(_read_note(extracted, readmes[0])),
                     }
                 except (OSError, ModsError):
-                    warning = "档案说明文件无法安全读取，已保留 MOD 文件安装流程"
+                    warning = tr("档案说明文件无法安全读取，已保留 MOD 文件安装流程")
         if warning:
             metadata = {**metadata, "warning": warning}
         return (
@@ -241,7 +242,7 @@ class ModDetails:
 
     def _path(self, mod_id: str) -> Path:
         if not isinstance(mod_id, str) or not _MOD_ID.fullmatch(mod_id):
-            raise ModsError("MOD 记录编号无效")
+            raise ModsError(tr("MOD 记录编号无效"))
         return self.directory / f"{mod_id}.json"
 
     def remember(self, mod_id: str, metadata: dict | None) -> None:
@@ -249,7 +250,7 @@ class ModDetails:
         if metadata is None:
             return
         if not isinstance(metadata, dict):
-            raise ModsError("MOD 说明信息无效")
+            raise ModsError(tr("MOD 说明信息无效"))
         value = {
             **{
                 key: _plain(metadata.get(key), _LIMIT if key == "description" else 512)
@@ -268,7 +269,7 @@ class ModDetails:
             embedded = mod.get("details")
             if embedded is not None:
                 if not isinstance(embedded, dict):
-                    raise ModsError("本地 MOD 说明格式无效")
+                    raise ModsError(tr("本地 MOD 说明格式无效"))
                 saved = embedded
             else:
                 with self._lock:
@@ -278,10 +279,10 @@ class ModDetails:
                     saved.get("game_id") != game["id"]
                     or saved.get("nexus_domain") != game["nexus_domain"]
                 ):
-                    raise ModsError("本地 MOD 说明属于其他游戏，未使用")
+                    raise ModsError(tr("本地 MOD 说明属于其他游戏，未使用"))
                 local = saved
         except ModsError:
-            error = "本地 MOD 说明无法安全读取；游戏文件和 MOD 启用状态未改变"
+            error = tr("本地 MOD 说明无法安全读取；游戏文件和 MOD 启用状态未改变")
         domain = game.get("nexus_domain")
         valid_domain = isinstance(domain, str) and DOMAIN.fullmatch(domain)
         reference = (
@@ -310,7 +311,7 @@ class ModDetails:
             try:
                 info = self.nexus.resolve(domain, str(reference))
                 if not isinstance(info, dict) or _number(info.get("mod_id")) != reference:
-                    raise ModsError("Nexus 返回的 MOD 编号不匹配，已保留本地说明")
+                    raise ModsError(tr("Nexus 返回的 MOD 编号不匹配，已保留本地说明"))
                 result = {
                     **result,
                     "name": _plain(info.get("name"), 512) or result["name"],
@@ -325,5 +326,5 @@ class ModDetails:
             except ModsError as exc:
                 result = {**result, "error": _plain(str(exc), 512)}
             except (OSError, ValueError, TypeError, KeyError):
-                result = {**result, "error": "Nexus 描述暂时无法读取，已保留本地说明"}
+                result = {**result, "error": tr("Nexus 描述暂时无法读取，已保留本地说明")}
         return result

@@ -15,6 +15,7 @@ from .errors import ModsError
 from .game_identities import GameIdentities
 from .game_roots import GameRoots
 from .gamefs import fingerprint
+from .i18n import tr
 from .imports import LocalArchives
 from .install_guides import InstallGuides
 from .jobs import Jobs
@@ -91,23 +92,23 @@ class Service:
     def set_game_root(self, game_id: str, mode: str, path: str = "") -> dict:
         with self.lock, self.engine.lock:
             if game_id in self.recovery_errors:
-                raise ModsError("请先解决 MOD 恢复问题，再改变游戏目录")
+                raise ModsError(tr("请先解决 MOD 恢复问题，再改变游戏目录"))
             if any(
                 job["game_id"] == game_id
                 and job["phase"] not in {"complete", "failed", "cancelled"}
                 for job in self.get_jobs()
             ):
-                raise ModsError("请先完成或取消此游戏的 MOD 任务，再改变目录")
+                raise ModsError(tr("请先完成或取消此游戏的 MOD 任务，再改变目录"))
             state = self.engine.db.game(game_id)
             if state and state["mods"]:
-                raise ModsError("此游戏已有管理中的 MOD；请先卸载这些 MOD，再改变目录")
+                raise ModsError(tr("此游戏已有管理中的 MOD；请先卸载这些 MOD，再改变目录"))
             self.roots.configure(game_id, mode, path)
             return self.get_game(game_id)
 
     def get_game(self, game_id: str) -> dict:
         matches = [game for game in self.list_games() if game["id"] == game_id]
         if not matches:
-            raise ModsError("未找到所选游戏，请刷新 Steam 游戏库后重试")
+            raise ModsError(tr("未找到所选游戏，请刷新 Steam 游戏库后重试"))
         return {
             "game": matches[0],
             "mods": self.engine.list_mods(game_id),
@@ -123,7 +124,7 @@ class Service:
             state = self.engine.db.game(game_id)
             mods = [mod for mod in (state or {}).get("mods", []) if mod["id"] == mod_id]
             if not mods:
-                raise ModsError("MOD 已卸载或不存在，请刷新列表")
+                raise ModsError(tr("MOD 已卸载或不存在，请刷新列表"))
             mod = dict(mods[0])
         return self.mod_details.get(game, mod)
 
@@ -135,9 +136,9 @@ class Service:
             self.install_guides.resolve_mode(game, mode)
             return mode
         if not isinstance(mode, str) or mode not in {"auto", "game_root"}:
-            raise ModsError("安装模式无效，请重新选择")
+            raise ModsError(tr("安装模式无效，请重新选择"))
         if mode == "game_root" and game["adapter"] != "catalog":
-            raise ModsError("已适配游戏请使用其专用安装规则")
+            raise ModsError(tr("已适配游戏请使用其专用安装规则"))
         return mode
 
     def get_resident_status(self, game_id: str) -> dict:
@@ -146,10 +147,10 @@ class Service:
 
     def prepare_resident_settings(self, game_id: str, enable_pak: bool) -> dict:
         if type(enable_pak) is not bool:
-            raise ModsError("资源加载选项必须为布尔值")
+            raise ModsError(tr("资源加载选项必须为布尔值"))
         with self.lock:
             if game_id in self.recovery_errors:
-                raise ModsError("请先解决 MOD 文件恢复问题，再配置前置")
+                raise ModsError(tr("请先解决 MOD 文件恢复问题，再配置前置"))
             keys = [LOOSE_KEY, *([PAK_KEY] if enable_pak else [])]
             return self.resident.apply(self.roots.resolve(game_id), keys)
 
@@ -164,7 +165,7 @@ class Service:
                 )
                 for mod in (state or {}).get("mods", [])
             ):
-                raise ModsError("请先禁用依赖资源加载器的 MOD，再恢复前置配置")
+                raise ModsError(tr("请先禁用依赖资源加载器的 MOD，再恢复前置配置"))
             return self.resident.restore(self.roots.resolve(game_id))
 
     def get_update_status(self) -> dict:
@@ -182,12 +183,12 @@ class Service:
                 game.get("running") or game.get("update_active", game.get("updating"))
                 for game in self.list_games()
             ):
-                raise ModsError("请退出游戏并等待 Steam 更新完成，再安装插件更新")
+                raise ModsError(tr("请退出游戏并等待 Steam 更新完成，再安装插件更新"))
             if any(
                 job["phase"] in {"scanning", "downloading", "installing", "queued"}
                 for job in self.get_jobs()
             ):
-                raise ModsError("请先完成或取消 MOD 任务，再更新插件")
+                raise ModsError(tr("请先完成或取消 MOD 任务，再更新插件"))
             return self.updates.prepare()
 
     def _prepare_resource_flags(self, game: dict, files: list[dict]) -> None:
@@ -214,7 +215,7 @@ class Service:
         with self.lock:
             game = self.roots.resolve(game_id)
             if game_id in self.recovery_errors:
-                raise ModsError("请先解决游戏文件恢复问题，再配置启动项")
+                raise ModsError(tr("请先解决游戏文件恢复问题，再配置启动项"))
             return self.launch_options.prepare(game, current, restore)
 
     def finish_launch_options(self, game_id: str, change_id: str, observed: str) -> dict:
@@ -228,7 +229,7 @@ class Service:
     def resolve_mod(self, game_id: str, reference: str) -> dict:
         game = self.get_game(game_id)["game"]
         if not game.get("nexus_domain"):
-            raise ModsError("此游戏尚无已核实的 Nexus 映射，请按作者说明使用本地 ZIP 压缩包")
+            raise ModsError(tr("此游戏尚无已核实的 Nexus 映射，请按作者说明使用本地 ZIP 压缩包"))
         return {**self.nexus.resolve(game["nexus_domain"], reference), "game_id": game_id}
 
     def begin_download(
@@ -236,12 +237,12 @@ class Service:
     ) -> dict:
         game = self.roots.resolve(game_id)
         if not game.get("nexus_domain"):
-            raise ModsError("此游戏尚无已核实的 Nexus 映射，请按作者说明使用本地 ZIP 压缩包")
+            raise ModsError(tr("此游戏尚无已核实的 Nexus 映射，请按作者说明使用本地 ZIP 压缩包"))
         mode = self._install_mode(game, install_mode)
         info = self.nexus.resolve(game["nexus_domain"], str(mod_id))
         files = [file for file in info["files"] if file["file_id"] == file_id]
         if not files:
-            raise ModsError("所选文件不属于这个 MOD，请重新查询文件列表")
+            raise ModsError(tr("所选文件不属于这个 MOD，请重新查询文件列表"))
         with self.lock:
             for job in self.jobs.list():
                 private = self.jobs.get(job["id"])
@@ -251,7 +252,7 @@ class Service:
                     and job["phase"] not in {"failed", "cancelled", "complete"}
                 ):
                     if private.get("install_mode", "auto") != mode:
-                        raise ModsError("此文件已有其他安装模式的任务，请先完成或取消原任务")
+                        raise ModsError(tr("此文件已有其他安装模式的任务，请先完成或取消原任务"))
                     return job
             job = self.jobs.create(
                 game_id,
@@ -274,14 +275,14 @@ class Service:
         if not isinstance(install_mode, str) or (
             install_mode not in {"auto", "game_root"} and not install_mode.startswith("method:")
         ):
-            raise ModsError("安装模式无效，请重新选择")
+            raise ModsError(tr("安装模式无效，请重新选择"))
         if install_mode != "auto":
             if not expected_game_id:
-                raise ModsError("根目录安装必须先选择游戏")
+                raise ModsError(tr("根目录安装必须先选择游戏"))
             selected = self.roots.resolve(expected_game_id)
             self._install_mode(selected, install_mode)
             if selected["nexus_domain"] != grant["domain"]:
-                raise ModsError("NXM 链接与所选游戏不同，请切换到对应游戏")
+                raise ModsError(tr("NXM 链接与所选游戏不同，请切换到对应游戏"))
         with self.lock:
             discovered = self.list_games()
             by_id = {game["id"]: game for game in discovered}
@@ -294,14 +295,14 @@ class Service:
                 and by_id.get(job["game_id"], {}).get("nexus_domain") == grant["domain"]
             ]
             if len(matches) > 1:
-                raise ModsError("此文件对应多个游戏任务，请先取消多余任务再确认下载")
+                raise ModsError(tr("此文件对应多个游戏任务，请先取消多余任务再确认下载"))
             if matches:
                 job = matches[0]
                 if install_mode != "auto" and (
                     job["game_id"] != expected_game_id
                     or self.jobs.get(job["id"]).get("install_mode", "auto") != install_mode
                 ):
-                    raise ModsError("此下载任务的安装模式不同，请先取消原任务")
+                    raise ModsError(tr("此下载任务的安装模式不同，请先取消原任务"))
                 if job["phase"] != "awaiting_browser":
                     return job
                 game = self.roots.resolve(job["game_id"])
@@ -312,11 +313,11 @@ class Service:
                     if game["nexus_domain"] == grant["domain"] and game["installed"]
                 ]
                 if len(games) != 1:
-                    raise ModsError("请先在插件选择已安装游戏，并从 MOD 文件列表开始下载")
+                    raise ModsError(tr("请先在插件选择已安装游戏，并从 MOD 文件列表开始下载"))
                 game = self.roots.resolve(games[0]["id"])
                 info = self.nexus.resolve(game["nexus_domain"], str(grant["mod_id"]))
                 if not any(file["file_id"] == grant["file_id"] for file in info["files"]):
-                    raise ModsError("网页授权的文件不在当前 MOD 文件列表中")
+                    raise ModsError(tr("网页授权的文件不在当前 MOD 文件列表中"))
                 job = self.jobs.create(
                     game["id"],
                     info["name"][:120],
@@ -360,7 +361,7 @@ class Service:
         source = self.archives.validate(path)
         label = name.strip() if isinstance(name, str) and name.strip() else source.stem[:120]
         if len(label) > 120:
-            raise ModsError("MOD 名称不能超过 120 个字符")
+            raise ModsError(tr("MOD 名称不能超过 120 个字符"))
         job = self.jobs.create(game_id, label, install_mode=mode, archive_name=source.name)
         archive = self.downloads / (job["id"] + source.suffix.lower())
 
@@ -385,7 +386,7 @@ class Service:
         try:
             extract_archive(archive, extracted, cancel=cancel)
             if cancel.is_set():
-                raise ModsError("任务已取消")
+                raise ModsError(tr("任务已取消"))
             job = self.jobs.get(ident)
             game = self.roots.resolve(job["game_id"])
             mode = self._install_mode(game, job.get("install_mode", "auto"))
@@ -406,7 +407,7 @@ class Service:
                 game, job["name"], extracted, mapping, {**(identity or {}), "details": metadata}
             )
             if cancel.is_set():
-                raise ModsError("任务已取消")
+                raise ModsError(tr("任务已取消"))
             self.jobs.update(ident, phase="ready", plan_id=plan["id"], error=None)
         finally:
             if extracted.exists():
@@ -417,21 +418,21 @@ class Service:
 
     def install_plan(self, plan_id: str, allow_conflicts: bool) -> dict:
         if type(allow_conflicts) is not bool:
-            raise ModsError("覆盖确认必须为布尔值")
+            raise ModsError(tr("覆盖确认必须为布尔值"))
         with self.lock:
             matches = [job for job in self.jobs.list() if job["plan_id"] == plan_id]
             if not matches:
-                raise ModsError("安装任务已失效，请重新导入")
+                raise ModsError(tr("安装任务已失效，请重新导入"))
             job = matches[0]
             if job["phase"] == "installing":
                 return job
             if job["phase"] != "ready":
-                raise ModsError("此任务不能安装，请重新导入")
+                raise ModsError(tr("此任务不能安装，请重新导入"))
             plan = self.engine.get_plan(plan_id)
             if not plan["can_install"]:
                 raise ModsError(plan["blocked_reason"])
             if plan["conflicts"] and not allow_conflicts:
-                raise ModsError("请先确认覆盖冲突")
+                raise ModsError(tr("请先确认覆盖冲突"))
             game = self.roots.resolve(job["game_id"])
 
             def action(cancel: threading.Event) -> None:
@@ -439,7 +440,7 @@ class Service:
                     current = self.roots.resolve(game["id"])
                     private = self.engine.db.plan(plan_id)
                     if private["fingerprint"] != fingerprint(current):
-                        raise ModsError("游戏或版本变化，请重新生成安装预览")
+                        raise ModsError(tr("游戏或版本变化，请重新生成安装预览"))
                     self._prepare_resource_flags(current, private["mod"]["files"])
                     self.engine.install(current, plan_id, allow_conflicts)
                 self.jobs.update(job["id"], phase="complete", error=None)
@@ -448,7 +449,7 @@ class Service:
 
     def set_mod_enabled(self, game_id: str, mod_id: str, enabled: bool) -> dict:
         if type(enabled) is not bool:
-            raise ModsError("启用状态必须为布尔值")
+            raise ModsError(tr("启用状态必须为布尔值"))
         with self.engine.lock:
             game = self.roots.resolve(game_id)
             if enabled:

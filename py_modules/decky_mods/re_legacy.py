@@ -10,6 +10,7 @@ import stat
 from pathlib import Path, PurePosixPath
 
 from .errors import ModsError
+from .i18n import tr
 
 _ROOTS = {
     "residentevil0biohazard0hdremaster": "nativePC",
@@ -65,8 +66,10 @@ _RESOURCE_EXTENSIONS = frozenset(
     }
 )
 _KNOWN_ANCHORS = frozenset({"nativepc", "nativepc_mt", "bio4", "natives", "reframework"})
-_VALIDATION = "仅自动管理已存在的资源文件替换；安装结构已检查，尚未逐款进行 Steam Deck 游戏内验证。"
-_DEPENDENCIES = "资源 MOD 仍须满足作者列出的游戏版本、DLC、模型修复补丁和其他前置要求。"
+_VALIDATION = tr(
+    "仅自动管理已存在的资源文件替换；安装结构已检查，尚未逐款进行 Steam Deck 游戏内验证。"
+)
+_DEPENDENCIES = tr("资源 MOD 仍须满足作者列出的游戏版本、DLC、模型修复补丁和其他前置要求。")
 
 
 def _blocked(reason: str, requirements: list[str]) -> dict:
@@ -79,14 +82,14 @@ def _existing(root: Path, parts: tuple[str, ...], *, directory: bool = False) ->
     for index, part in enumerate(parts):
         matches = [entry for entry in current.iterdir() if entry.name.casefold() == part.casefold()]
         if len(matches) != 1:
-            raise ModsError("未找到唯一的原版目标文件或目录；不猜测路径，也不创建新资源文件")
+            raise ModsError(tr("未找到唯一的原版目标文件或目录；不猜测路径，也不创建新资源文件"))
         current = matches[0]
         mode = current.lstat().st_mode
         needs_directory = index < len(parts) - 1 or directory
         if stat.S_ISLNK(mode) or not (
             stat.S_ISDIR(mode) if needs_directory else stat.S_ISREG(mode)
         ):
-            raise ModsError("游戏目标包含链接、特殊文件或目录冲突，无法安全替换")
+            raise ModsError(tr("游戏目标包含链接、特殊文件或目录冲突，无法安全替换"))
     return current
 
 
@@ -122,25 +125,25 @@ def _archive_files(
     prefixes: set[tuple[str, ...]] = set()
     for path in paths:
         if not isinstance(path, PurePosixPath) or not _safe_path(path):
-            raise ModsError("MOD 包包含不安全路径")
+            raise ModsError(tr("MOD 包包含不安全路径"))
         lowered = tuple(part.casefold() for part in path.parts)
         indices = [index for index, part in enumerate(lowered) if part in _KNOWN_ANCHORS]
         if not indices:
             continue
         if len(indices) != 1 or indices[0] > 1 or lowered[indices[0]] != anchor.casefold():
-            raise ModsError("MOD 包包含错误游戏目录或多个可选层级，请只导入所选游戏的单一版本")
+            raise ModsError(tr("MOD 包包含错误游戏目录或多个可选层级，请只导入所选游戏的单一版本"))
         index = indices[0]
         if len(path.parts) <= index + 1:
-            raise ModsError("MOD 资源路径不完整")
+            raise ModsError(tr("MOD 资源路径不完整"))
         prefixes.add(path.parts[: index + 1])
         candidates.append((path, (anchor, *path.parts[index + 1 :])))
     if len(prefixes) != 1 or not candidates:
-        raise ModsError("需要明确的游戏资源目录和单一可选版本，不能从裸文件猜测安装位置")
+        raise ModsError(tr("需要明确的游戏资源目录和单一可选版本，不能从裸文件猜测安装位置"))
     prefix = next(iter(prefixes))
     wrapper = prefix[0] if len(prefix) == 2 else None
     selected = {path for path, _ in candidates}
     if any(path not in selected and not _metadata(path, wrapper) for path in paths):
-        raise ModsError("MOD 混有未适配文件、加载器或安装器；请按作者说明分开安装")
+        raise ModsError(tr("MOD 混有未适配文件、加载器或安装器；请按作者说明分开安装"))
     return candidates
 
 
@@ -162,43 +165,45 @@ def plan_legacy(game: dict, paths: list[PurePosixPath], root: Path) -> dict:
         or config.get("legacy_root") != anchor
         or config.get("legacy_mode") != "replacement"
     ):
-        return _blocked("此游戏或资源目录尚无可信的旧引擎替换适配", requirements)
+        return _blocked(tr("此游戏或资源目录尚无可信的旧引擎替换适配"), requirements)
     if game_id == "residentevil4":
         requirements.append(
-            "RE4 原版 UHD 的 re4_tweaks 位于 Bin32；"
-            "如使用它，需要独立安装对应加载器及 dinput8 启动项。"
+            tr(
+                "RE4 原版 UHD 的 re4_tweaks 位于 "
+                "Bin32；如使用它，需要独立安装对应加载器及 dinput8 启动项。"
+            )
         )
     try:
         if not root.is_absolute() or root.is_symlink() or not root.is_dir():
-            raise ModsError("游戏安装目录无效，请刷新游戏列表")
+            raise ModsError(tr("游戏安装目录无效，请刷新游戏列表"))
         _existing(root, (anchor,), directory=True)
         candidates = _archive_files(paths, anchor)
         files: list[dict[str, str]] = []
         targets: set[str] = set()
         for source, relative in candidates:
             if source.suffix.casefold() not in _RESOURCE_EXTENSIONS:
-                raise ModsError("仅支持已适配资源文件；DLL、脚本、安装器和补丁程序需要专用安装")
+                raise ModsError(tr("仅支持已适配资源文件；DLL、脚本、安装器和补丁程序需要专用安装"))
             target = _existing(root, relative)
             if game_id == "residentevil4" and _packed_override(root, target):
                 raise ModsError(
-                    "此 RE4 松散资源仍被 LFS 归档覆盖，需要作者指定的归档处理；未修改文件"
+                    tr("此 RE4 松散资源仍被 LFS 归档覆盖，需要作者指定的归档处理；未修改文件")
                 )
             target_name = target.relative_to(root).as_posix()
             if target_name.casefold() in targets:
-                raise ModsError("MOD 包包含重复或大小写冲突的目标文件")
+                raise ModsError(tr("MOD 包包含重复或大小写冲突的目标文件"))
             targets.add(target_name.casefold())
             files.append({"source": str(source), "target": target_name})
     except ModsError as error:
         return _blocked(str(error), requirements)
     except OSError:
-        return _blocked("读取游戏资源目录失败，请检查文件权限并重新刷新", requirements)
+        return _blocked(tr("读取游戏资源目录失败，请检查文件权限并重新刷新"), requirements)
     warnings = [
         _VALIDATION,
-        "将备份并覆盖预览中的原版资源；禁用或卸载时恢复，不能合并同一 ARC 内部的改动。",
+        tr("将备份并覆盖预览中的原版资源；禁用或卸载时恢复，不能合并同一 ARC 内部的改动。"),
     ]
     if game_id == "residentevil4":
         warnings.append(
-            "不会删除或重命名 LFS、解包归档、修改 EXE；需要这些操作的 MOD 不在自动安装范围内。"
+            tr("不会删除或重命名 LFS、解包归档、修改 EXE；需要这些操作的 MOD 不在自动安装范围内。")
         )
     return {
         "files": files,

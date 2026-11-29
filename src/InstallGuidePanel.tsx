@@ -1,3 +1,4 @@
+import { t } from "./i18n";
 import { PanelSection } from "@decky/ui";
 import { useEffect, useRef, useState } from "react";
 import { Action, Note } from "./controls";
@@ -53,11 +54,11 @@ function GuideDetails({ game, busy, selectedMode, onSelectMode }: Props) {
     setError(null);
     try {
       const next = await backend.getInstallGuide(game.id);
-      if (next.game_id !== game.id) throw new Error("游戏信息已变化，请重试。");
+      if (next.game_id !== game.id) throw new Error(t("游戏信息已变化，请重试。"));
       if (mounted.current && current === revision.current) setGuide(next);
     } catch (caught) {
       if (mounted.current && current === revision.current)
-        setError(`无法读取安装指南：${safeError(caught)}`);
+        setError(t("无法读取安装指南：{0}", safeError(caught)));
     } finally {
       if (mounted.current && current === revision.current) {
         pending.current = false;
@@ -72,19 +73,19 @@ function GuideDetails({ game, busy, selectedMode, onSelectMode }: Props) {
   };
 
   return (
-    <PanelSection title="MOD 安装指南">
-      <Action onClick={toggle}>{expanded ? "收起安装指南" : "展开安装指南"}</Action>
+    <PanelSection title={t("MOD 安装指南")}>
+      <Action onClick={toggle}>{expanded ? t("收起安装指南") : t("展开安装指南")}</Action>
       {expanded && <>
-        {loading && <Note>正在读取安装指南…</Note>}
+        {loading && <Note>{t("正在读取安装指南…")}</Note>}
         {error && <>
           <div role="alert" style={styles.error}>{error}</div>
-          <Action disabled={loading} onClick={() => { void load(); }}>重试读取安装指南</Action>
+          <Action disabled={loading} onClick={() => { void load(); }}>{t("重试读取安装指南")}</Action>
         </>}
         {guide && <>
-          <Note>资料核查：{guide.checked_at}</Note>
-          <Note>按 MOD 作者注明的游戏版本、加载器与依赖选择路线。资料适配不代表已在你的游戏版本验证。</Note>
+          <Note>{t("资料核查：")}{guide.checked_at}</Note>
+          <Note>{t("按 MOD 作者注明的游戏版本、加载器与依赖选择路线。资料适配不代表已在你的游戏版本验证。")}</Note>
           {guide.notes.map((note, index) => <Note key={`${index}:${note}`}>{note}</Note>)}
-          {guide.methods.length === 0 && <Note>此游戏尚无已核实的专用安装路线，请先查看作者说明。</Note>}
+          {guide.methods.length === 0 && <Note>{t("此游戏尚无已核实的专用安装路线，请先查看作者说明。")}</Note>}
           {guide.methods.map((method, index) => (
             <MethodDetails key={`${index}:${method.id}`} method={method} selectedMode={selectedMode}
               blocked={blocked || loading} onSelectMode={(mode) => {
@@ -110,17 +111,17 @@ function MethodDetails({ method, blocked, selectedMode, onSelectMode }: {
     if (!blocked && selectable && method.install_mode !== null) onSelectMode(method.install_mode);
   };
   return <>
-    <Action onClick={() => { setExpanded((value) => !value); }}>{expanded ? "收起" : "展开"}：{method.label}</Action>
+    <Action onClick={() => { setExpanded((value) => !value); }}>{expanded ? t("收起") : t("展开")}{t("：")}{method.label}</Action>
     {expanded && <>
-      <Note>版本：{method.versions.join("；") || "按作者发布说明选择"}</Note>
-      <Note>格式：{method.format}</Note>
-      <Note>目标：{method.destination}</Note>
+      <Note>{t("版本：")}{method.versions.join(t("；")) || t("按作者发布说明选择")}</Note>
+      <Note>{t("格式：")}{method.format}</Note>
+      <Note>{t("目标：")}{method.destination}</Note>
       {method.requirements.map((requirement, index) => <Note key={`${index}:${requirement}`}>{requirement}</Note>)}
       {selectable ? <>
-        {selectedMode === method.install_mode && <Note>当前安装方式：{method.label}</Note>}
-        <Action disabled={blocked} onClick={choose}>选择安装方式：{method.label}</Action>
-        <Note>选择后仍需选择压缩包、检查预览并确认安装。不会自动安装加载器或改写启动项。</Note>
-      </> : <Note>需按作者说明手动安装或使用外部工具。此路线不会由插件自动执行。</Note>}
+        {selectedMode === method.install_mode && <Note>{t("当前安装方式：")}{method.label}</Note>}
+        <Action disabled={blocked} onClick={choose}>{t("选择安装方式：")}{method.label}</Action>
+        <Note>{t("选择后仍需选择压缩包、检查预览并确认安装。不会自动安装加载器或改写启动项。")}</Note>
+      </> : <Note>{t("需按作者说明手动安装或使用外部工具。此路线不会由插件自动执行。")}</Note>}
       <GuideSources urls={method.source_urls} />
     </>}
   </>;
@@ -140,8 +141,8 @@ function GuideSources({ urls }: { readonly urls: readonly string[] }) {
     }
   };
   return <>
-    {links.map((url) => <Action key={url} onClick={() => { open(url); }}>打开来源：{new URL(url).hostname}</Action>)}
-    {links.length < new Set(urls).size && <Note>部分来源链接不符合官方 HTTPS 资料要求，已停止打开。</Note>}
-    {error && <div role="alert" style={styles.error}>无法打开资料网页，请稍后重试。</div>}
+    {links.map((url) => <Action key={url} onClick={() => { open(url); }}>{t("打开来源：")}{new URL(url).hostname}</Action>)}
+    {links.length < new Set(urls).size && <Note>{t("部分来源链接不符合官方 HTTPS 资料要求，已停止打开。")}</Note>}
+    {error && <div role="alert" style={styles.error}>{t("无法打开资料网页，请稍后重试。")}</div>}
   </>;
 }

@@ -9,6 +9,7 @@ from datetime import UTC, datetime
 from pathlib import Path
 
 from .errors import ModsError
+from .i18n import tr
 from .update_feed import (
     GITHUB_SOURCE,
     MAX_MANIFEST,
@@ -31,7 +32,7 @@ class UpdateManager:
     ) -> None:
         version_tuple(current_version)
         if directory.is_symlink():
-            raise ModsError("更新缓存目录不安全")
+            raise ModsError(tr("更新缓存目录不安全"))
         directory.mkdir(mode=0o700, parents=True, exist_ok=True)
         directory.chmod(0o700)
         self.directory = directory
@@ -60,7 +61,7 @@ class UpdateManager:
                 }
         except (OSError, ValueError, ModsError):
             self._state = {"source": None, "auto_check": True}
-            self._error = "更新设置无法读取，请重新保存更新来源"
+            self._error = tr("更新设置无法读取，请重新保存更新来源")
 
     def _save(self, state: dict | None = None) -> None:
         descriptor, name = tempfile.mkstemp(prefix=".preferences-", dir=self.directory)
@@ -88,17 +89,17 @@ class UpdateManager:
                 "error": self._error,
                 "source": source,
                 "auto_check": self._state["auto_check"],
-                "source_label": "GitHub 正式发布"
+                "source_label": tr("GitHub 正式发布")
                 if source == GITHUB_SOURCE
-                else "局域网签名更新"
+                else tr("局域网签名更新")
                 if source
-                else "尚未配置更新来源",
+                else tr("尚未配置更新来源"),
             }
 
     def configure(self, source: str, auto_check: bool) -> dict:
         normalized = validate_source(source)
         if type(auto_check) is not bool:
-            raise ModsError("自动检查选项无效")
+            raise ModsError(tr("自动检查选项无效"))
         with self._lock:
             changed = normalized != self._state["source"]
             state = {**self._state, "source": normalized, "auto_check": auto_check}
@@ -111,7 +112,7 @@ class UpdateManager:
             try:
                 self._save(state)
             except OSError:
-                raise ModsError("无法保存更新设置，请检查剩余空间后重试") from None
+                raise ModsError(tr("无法保存更新设置，请检查剩余空间后重试")) from None
             self._state = state
             if changed:
                 self._manifest = None
@@ -137,7 +138,7 @@ class UpdateManager:
     def _check(self) -> None:
         source = self._state["source"]
         if not source:
-            raise ModsError("请先配置更新来源，再检查或安装更新")
+            raise ModsError(tr("请先配置更新来源，再检查或安装更新"))
         raw = self._fetch(source + "/update.json", MAX_MANIFEST)
         signature = self._fetch(source + "/update.json.sig", MAX_MANIFEST)
         self._manifest = verified_manifest(raw, signature, self.signers)
@@ -152,12 +153,12 @@ class UpdateManager:
             except ModsError as error:
                 self._error = str(error)
             except (OSError, ValueError, TypeError):
-                self._error = "检查更新失败，请检查网络和剩余空间后重试"
+                self._error = tr("检查更新失败，请检查网络和剩余空间后重试")
             self._state = {**self._state, "checked_at": datetime.now(UTC).isoformat()}
             try:
                 self._save()
             except OSError:
-                self._error = "更新检查完成，但无法保存状态，请检查剩余空间"
+                self._error = tr("更新检查完成，但无法保存状态，请检查剩余空间")
             return self.status()
 
     def prepare(self) -> dict:
@@ -166,7 +167,7 @@ class UpdateManager:
             if checked["error"]:
                 raise ModsError(checked["error"])
             if not checked["available"] or self._manifest is None:
-                raise ModsError("当前没有可安装的更新")
+                raise ModsError(tr("当前没有可安装的更新"))
             manifest = self._manifest
             source = self._state["source"]
             filename = manifest["filename"] if source == GITHUB_SOURCE else "mods.zip"
@@ -176,7 +177,7 @@ class UpdateManager:
                     len(data) != manifest["size"]
                     or hashlib.sha256(data).hexdigest() != manifest["sha256"]
                 ):
-                    raise ModsError("更新文件校验失败，已保留当前插件，请重新检查更新")
+                    raise ModsError(tr("更新文件校验失败，已保留当前插件，请重新检查更新"))
                 validate_package(data, manifest, self.signers)
                 destination = self.directory / manifest["filename"]
                 descriptor, name = tempfile.mkstemp(prefix=".update-", dir=self.directory)
@@ -204,7 +205,7 @@ class UpdateManager:
                     "sha256": manifest["sha256"],
                 }
             except (OSError, ValueError, TypeError):
-                raise ModsError("无法准备更新，请检查网络和剩余空间后重试") from None
+                raise ModsError(tr("无法准备更新，请检查网络和剩余空间后重试")) from None
 
     def installation_pending(self) -> bool:
         """Brief native-installer handoff window: preserve preferences during replacement."""

@@ -1,3 +1,4 @@
+import { t } from "./i18n";
 import {
   FileSelectionType,
   openFilePicker,
@@ -80,12 +81,12 @@ function SourceDetails({ game, busy, run, onJob, onView }: Props) {
     pickerLock.current = true;
     setPicking(mode === "auto" ? "auto" : "root");
     try {
-      await run("游戏目录已更新", async () => {
+      await run(t("游戏目录已更新"), async () => {
         if (mode === "auto") return backend.setGameRoot(game.id, "auto");
         const directory = game.path || await backend.getImportDirectory();
         if (!mounted.current) return null;
         if (typeof directory !== "string" || !directory.startsWith("/"))
-          throw new Error("无法读取目录，请重新扫描游戏或重试。");
+          throw new Error(t("无法读取目录，请重新扫描游戏或重试。"));
         let selected: { path: string };
         try {
           selected = await openFilePicker(
@@ -98,7 +99,7 @@ function SourceDetails({ game, busy, run, onJob, onView }: Props) {
         }
         if (!mounted.current) return null;
         if (!selected || typeof selected.path !== "string" || !selected.path.startsWith("/"))
-          throw new Error("请选择具体的游戏根目录。");
+          throw new Error(t("请选择具体的游戏根目录。"));
         return backend.setGameRoot(game.id, "manual", selected.path);
       }, (next) => {
         if (next && mounted.current) onView?.(next);
@@ -110,7 +111,7 @@ function SourceDetails({ game, busy, run, onJob, onView }: Props) {
   const lookup = (): void => {
     if (!hasNexusMapping) return;
     void run(
-      "已获取 MOD 信息",
+      t("已获取 MOD 信息"),
       () => backend.resolveMod(game.id, reference.trim()),
       (next) => {
         setMod(next);
@@ -121,7 +122,7 @@ function SourceDetails({ game, busy, run, onJob, onView }: Props) {
   const download = (): void => {
     if (!hasNexusMapping || installBlocked || !mod || file === null) return;
     void run(
-      "下载任务已创建",
+      t("下载任务已创建"),
       () => installMode !== "auto"
         ? backend.beginDownload(game.id, mod.mod_id, file, installMode)
         : backend.beginDownload(game.id, mod.mod_id, file),
@@ -137,17 +138,17 @@ function SourceDetails({ game, busy, run, onJob, onView }: Props) {
     setPicking("archive");
     try {
       await run(
-        "压缩包已加入检查队列",
+        t("压缩包已加入检查队列"),
         async () => {
           let directory: string;
           try {
             directory = await backend.getImportDirectory();
           } catch (caught) {
-            throw new Error(`无法读取导入目录，请重试：${safeError(caught)}`);
+            throw new Error(t("无法读取导入目录，请重试：{0}", safeError(caught)));
           }
           if (!mounted.current) return null;
           if (typeof directory !== "string" || !directory.startsWith("/"))
-            throw new Error("导入目录无效，请重试。");
+            throw new Error(t("导入目录无效，请重试。"));
           let selected: { path: string };
           try {
             selected = await openFilePicker(
@@ -170,12 +171,12 @@ function SourceDetails({ game, busy, run, onJob, onView }: Props) {
             typeof selected.path !== "string" ||
             !/\.(zip|7z|rar)$/i.test(selected.path)
           )
-            throw new Error("请选择具体的 ZIP、7z 或 RAR 压缩包。");
+            throw new Error(t("请选择具体的 ZIP、7z 或 RAR 压缩包。"));
           const name =
             selected.path
               .split("/")
               .pop()
-              ?.replace(/\.(zip|7z|rar)$/i, "") || "本地 MOD";
+              ?.replace(/\.(zip|7z|rar)$/i, "") || t("本地 MOD");
           const title = [...name].slice(0, 120).join("");
           return installMode !== "auto"
             ? backend.importArchive(game.id, selected.path, title, installMode)
@@ -195,60 +196,48 @@ function SourceDetails({ game, busy, run, onJob, onView }: Props) {
       setMethodMode(mode);
       setRootInstall(false);
     }} />
-    <PanelSection title="添加 MOD">
-      <Note>当前游戏：{game.name}</Note>
+    <PanelSection title={t("添加 MOD")}>
+      <Note>{t("当前游戏：")}{game.name}</Note>
       {methodMode !== "auto" && <>
-        <Note>已选择指南中的专用安装方式，请导入对应格式并核对安装预览。</Note>
-        <Action disabled={writeBlocked || Boolean(picking)} onClick={() => setMethodMode("auto")}>恢复默认安装方式</Action>
+        <Note>{t("已选择指南中的专用安装方式，请导入对应格式并核对安装预览。")}</Note>
+        <Action disabled={writeBlocked || Boolean(picking)} onClick={() => setMethodMode("auto")}>{t("恢复默认安装方式")}</Action>
       </>}
       <Note>
         {capability(game)}
         {game.running && (
           <>
-            <br />
-            游戏正在运行，请先退出游戏再安装或更改 MOD。
-          </>
+            <br />{t("游戏正在运行，请先退出游戏再安装或更改 MOD。")}</>
         )}
         {game.updating && (
           <>
-            <br />
-            Steam 更新中，请等待更新完成后再安装或更改 MOD。
-          </>
+            <br />{t("Steam 更新中，请等待更新完成后再安装或更改 MOD。")}</>
         )}
       </Note>
       {game.requirements.length > 0 && (
-        <Note>{game.requirements.join("；")}</Note>
+        <Note>{game.requirements.join(t("；"))}</Note>
       )}
       {game.adapter === "catalog" && (
         <>
           <PanelSectionRow>
             <ToggleField
-              label="按游戏根目录安装（未适配游戏）"
+              label={t("按游戏根目录安装（未适配游戏）")}
               checked={rootInstall}
               disabled={writeBlocked || Boolean(picking)}
               onChange={(enabled) => { setRootInstall(enabled); setMethodMode("auto"); }}
             />
           </PanelSectionRow>
-          <Note>
-            仅在作者明确要求解压到游戏根目录时开启。保留压缩包内的目录，
-            检查文件预览后再确认安装；安装后可禁用或卸载。不会自动安装前置、
-            执行安装程序或合并配置。默认关闭，不会将未知格式自动放入游戏。
-          </Note>
+          <Note>{t("仅在作者明确要求解压到游戏根目录时开启。保留压缩包内的目录， 检查文件预览后再确认安装；安装后可禁用或卸载。不会自动安装前置、 执行安装程序或合并配置。默认关闭，不会将未知格式自动放入游戏。")}</Note>
           {rootInstall && (
             <>
               <Note>
                 {game.path
-                  ? `当前安装目录：${game.path}（${game.manual_root ? "手动选择" : "Steam 自动定位"}）`
-                  : "当前安装目录：尚未定位，请自动扫描或手动选择游戏根目录。"}
+                  ? t("当前安装目录：{0}（{1}）", game.path, game.manual_root ? t("手动选择") : t("Steam 自动定位"))
+                  : t("当前安装目录：尚未定位，请自动扫描或手动选择游戏根目录。")}
               </Note>
               {game.root_error && <Note>{safeError(game.root_error)}</Note>}
-              <Action disabled={writeBlocked || Boolean(picking)} onClick={() => { void chooseRoot("auto"); }}>
-                自动定位 Steam 游戏根目录
-              </Action>
-              <Action disabled={writeBlocked || Boolean(picking)} onClick={() => { void chooseRoot("manual"); }}>
-                手动选择游戏根目录
-              </Action>
-              <Note>请选择包含游戏主程序的目录。目录会先验证；已有受管 MOD 时不能更换目录。</Note>
+              <Action disabled={writeBlocked || Boolean(picking)} onClick={() => { void chooseRoot("auto"); }}>{t("自动定位 Steam 游戏根目录")}</Action>
+              <Action disabled={writeBlocked || Boolean(picking)} onClick={() => { void chooseRoot("manual"); }}>{t("手动选择游戏根目录")}</Action>
+              <Note>{t("请选择包含游戏主程序的目录。目录会先验证；已有受管 MOD 时不能更换目录。")}</Note>
             </>
           )}
         </>
@@ -256,10 +245,10 @@ function SourceDetails({ game, busy, run, onJob, onView }: Props) {
       {hasNexusMapping ? <>
       <PanelSectionRow>
         <TextField
-          label="MOD 编号或 Nexus 网址"
+          label={t("MOD 编号或 Nexus 网址")}
           value={reference}
           disabled={busy}
-          description={`编号仅在 ${game.nexus_domain} 内查找。`}
+          description={t("编号仅在 {0} 内查找。", game.nexus_domain)}
           onChange={(event) => {
             setReference(event.target.value);
             setMod(null);
@@ -267,34 +256,30 @@ function SourceDetails({ game, busy, run, onJob, onView }: Props) {
           }}
         />
       </PanelSectionRow>
-      <Action disabled={busy || !reference.trim()} onClick={lookup}>
-        查找 MOD
-      </Action>
+      <Action disabled={busy || !reference.trim()} onClick={lookup}>{t("查找 MOD")}</Action>
       {mod && (
         <>
           <Note>{mod.name}</Note>
-          <Note>作者：{mod.author}</Note>
+          <Note>{t("作者：")}{mod.author}</Note>
           <Note>{mod.summary}</Note>
           <Action
             onClick={() => {
-              void run("已打开 MOD 原始页面", async () => {
+              void run(t("已打开 MOD 原始页面"), async () => {
                 openNexus(mod.page_url);
                 return true;
               });
             }}
-          >
-            查看原始 MOD 页面
-          </Action>
+          >{t("查看原始 MOD 页面")}</Action>
           {mod.files.length === 0 ? (
-            <Note>没有可下载文件，请查看原始页面说明。</Note>
+            <Note>{t("没有可下载文件，请查看原始页面说明。")}</Note>
           ) : (
             <PanelSectionRow>
               <DropdownItem
-                label="选择下载文件"
+                label={t("选择下载文件")}
                 disabled={busy}
                 selectedOption={file ?? ""}
                 rgOptions={[
-                  { data: "", label: "请选择文件" },
+                  { data: "", label: t("请选择文件") },
                   ...mod.files.map((item) => ({
                     data: item.file_id,
                     label: `${item.name} · ${item.version} · ${formatBytes(item.size_bytes)}`,
@@ -311,25 +296,12 @@ function SourceDetails({ game, busy, run, onJob, onView }: Props) {
               {mod.files.find((item) => item.file_id === file)?.description}
             </Note>
           )}
-          <Action disabled={installBlocked || file === null} onClick={download}>
-            获取所选文件
-          </Action>
+          <Action disabled={installBlocked || file === null} onClick={download}>{t("获取所选文件")}</Action>
         </>
       )}
-      <Note>
-        普通会员需在 Nexus 网页确认下载：请登录与 API 绑定相同的 Nexus 账号，
-        选 Slow Download / MOD Manager Download，等待完成后允许 NXM
-        打开；也可手动下载压缩包后导入。下载与检查完成后仍需确认安装预览。
-      </Note>
-      <Note>
-        绑定 API 不会替网页登录。Steam 内置浏览器与 Chrome / Firefox
-        可能不共享登录状态，网页仍可能要求登录。Premium 可通过 API 获取下载链接。
-      </Note>
-      </> : <Note>
-        尚未验证此游戏的 Nexus 对应页面，暂不提供编号、网址或 NXM 下载。
-        请先按 MOD 作者说明下载压缩包；需要解压到游戏根目录时，
-        开启上方选项，核对游戏目录，再选择本地 MOD 压缩包并查看安装预览。
-      </Note>}
+      <Note>{t("普通会员需在 Nexus 网页确认下载：请登录与 API 绑定相同的 Nexus 账号， 选 Slow Download / MOD Manager Download，等待完成后允许 NXM 打开；也可手动下载压缩包后导入。下载与检查完成后仍需确认安装预览。")}</Note>
+      <Note>{t("绑定 API 不会替网页登录。Steam 内置浏览器与 Chrome / Firefox 可能不共享登录状态，网页仍可能要求登录。Premium 可通过 API 获取下载链接。")}</Note>
+      </> : <Note>{t("尚未验证此游戏的 Nexus 对应页面，暂不提供编号、网址或 NXM 下载。 请先按 MOD 作者说明下载压缩包；需要解压到游戏根目录时， 开启上方选项，核对游戏目录，再选择本地 MOD 压缩包并查看安装预览。")}</Note>}
       <PanelSectionRow>
         <Focusable ref={fileControl} tabIndex={-1}>
           <Action
@@ -338,14 +310,14 @@ function SourceDetails({ game, busy, run, onJob, onView }: Props) {
               void importFile();
             }}
           >
-            {picking === "archive" ? "正在选择压缩包…" : "选择本地 MOD 压缩包"}
+            {picking === "archive" ? t("正在选择压缩包…") : t("选择本地 MOD 压缩包")}
           </Action>
         </Focusable>
       </PanelSectionRow>
       {hasNexusMapping && <>
       <PanelSectionRow>
         <TextField
-          label="手动接收 NXM 链接（可选）"
+          label={t("手动接收 NXM 链接（可选）")}
           value={nxm}
           bIsPassword
           bShowCopyAction={false}
@@ -358,13 +330,11 @@ function SourceDetails({ game, busy, run, onJob, onView }: Props) {
         onClick={() => {
           const uri = nxm.trim();
           setNxm("");
-          void run("NXM 下载任务已接收", () => installMode !== "auto"
+          void run(t("NXM 下载任务已接收"), () => installMode !== "auto"
             ? backend.acceptNxm(uri, installMode, game.id)
             : backend.acceptNxm(uri), onJob);
         }}
-      >
-        接收 NXM 下载
-      </Action>
+      >{t("接收 NXM 下载")}</Action>
       </>}
     </PanelSection>
     </>

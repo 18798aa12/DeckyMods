@@ -48,7 +48,56 @@ async def test_rpc_returns_data_and_sanitizes_unexpected_errors(plugin):
 async def test_uninitialized_backend_returns_safe_error(plugin):
     result = await plugin.list_games()
     assert result["ok"] is False
-    assert "初始化" in result["error"]
+    assert "initializ" in result["error"]
+
+
+async def test_console_locale_handshake_precedes_backend_initialization(plugin):
+    from decky_mods.i18n import set_language, tr
+
+    set_language("en")
+    plugin.initial_error = str(ModsError(tr("更新版本格式无效")))
+    try:
+        assert await plugin.set_language("tchinese") == {"ok": True, "data": "zh"}
+        assert await plugin.get_status() == {"ok": False, "error": "更新版本格式无效"}
+        assert await plugin.set_language("unknown") == {"ok": True, "data": "en"}
+        assert await plugin.get_status() == {
+            "ok": False,
+            "error": "Invalid update-version format.",
+        }
+    finally:
+        set_language("en")
+
+
+async def test_worker_messages_follow_console_locale_and_keep_dynamic_text(plugin):
+    from decky_mods.i18n import set_language, tr
+
+    class Fake:
+        def get_status(self):
+            return {
+                "error": tr("更新版本格式无效"),
+                "name": "更新版本格式无效",
+                "description": "Original 作者说明 {template}",
+            }
+
+        def get_game(self, game_id):
+            raise ModsError(tr("更新版本格式无效"))
+
+    plugin.service = Fake()
+    try:
+        await plugin.set_language("zh")
+        result = await plugin.get_status()
+        assert result["data"] == {
+            "error": "更新版本格式无效",
+            "name": "更新版本格式无效",
+            "description": "Original 作者说明 {template}",
+        }
+        assert await plugin.get_game("missing") == {"ok": False, "error": "更新版本格式无效"}
+        await plugin.set_language("en")
+        result = await plugin.get_status()
+        assert result["data"]["error"] == "Invalid update-version format."
+        assert result["data"]["name"] == "更新版本格式无效"
+    finally:
+        set_language("en")
 
 
 @pytest.mark.parametrize("phase", ["construct", "recover"])

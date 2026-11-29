@@ -6,12 +6,13 @@ import re
 from dataclasses import dataclass
 
 from .errors import ModsError
+from .i18n import tr
 
 _ASSIGNMENT = re.compile(r"[A-Za-z_][A-Za-z0-9_]*=")
 _ENTRY = re.compile(r"([A-Za-z0-9_.-]+)=([A-Za-z]+(?:,[A-Za-z]+)*)")
 _WRAPPERS = {"mangohud", "gamemoderun"}
 _REQUIRED = "dinput8.dll=n,b"
-_ERROR = "启动选项含复杂命令、重复配置或不兼容 DLL 设置，请先手动检查；原设置未更改。"
+_ERROR = tr("启动选项含复杂命令、重复配置或不兼容 DLL 设置，请先手动检查；原设置未更改。")
 
 
 @dataclass(frozen=True)
@@ -33,7 +34,7 @@ def validate_text(value: str) -> None:
     except UnicodeError:
         valid = False
     if not valid:
-        raise ModsError("启动选项文本无效，请在 Steam 属性中检查设置。")
+        raise ModsError(tr("启动选项文本无效，请在 Steam 属性中检查设置。"))
 
 
 def _tokens(text: str) -> list[_Token]:
@@ -111,7 +112,7 @@ def merge_options(current: str) -> str:
     tokens = _tokens(current)
     commands = [token for token in tokens if token.value == "%command%"]
     if len(commands) != 1 or commands[0].raw != "%command%" or current.count("%command%") != 1:
-        raise ModsError("未找到唯一的 %command% 占位符，请先在 Steam 属性中检查启动选项。")
+        raise ModsError(tr("未找到唯一的 %command% 占位符，请先在 Steam 属性中检查启动选项。"))
     command = commands[0]
     if any(
         token.value.startswith("WINEDLLOVERRIDES=") and token.start > command.start

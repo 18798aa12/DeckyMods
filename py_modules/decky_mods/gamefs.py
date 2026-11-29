@@ -12,6 +12,7 @@ from contextlib import contextmanager
 from pathlib import Path
 
 from .errors import ModsError
+from .i18n import tr
 from .objects import Objects
 from .paths import relative_path
 
@@ -19,7 +20,7 @@ from .paths import relative_path
 def fingerprint(game: dict) -> dict:
     path = Path(game["path"])
     if path.is_symlink() or not path.is_dir() or path.resolve() != path:
-        raise ModsError("游戏目录已移动、卸载或不可用，请重新扫描游戏库")
+        raise ModsError(tr("游戏目录已移动、卸载或不可用，请重新扫描游戏库"))
     info = path.stat()
     return {
         "path": str(path),
@@ -38,7 +39,7 @@ def rename_at(parent: int, source: str, target: str, *, exchange: bool) -> None:
     else:
         rename, flags = None, 0
     if rename is None:
-        raise ModsError("当前文件系统不支持安全原子部署")
+        raise ModsError(tr("当前文件系统不支持安全原子部署"))
     rename.argtypes = [ctypes.c_int, ctypes.c_char_p, ctypes.c_int, ctypes.c_char_p, ctypes.c_uint]
     rename.restype = ctypes.c_int
     if rename(parent, os.fsencode(source), parent, os.fsencode(target), flags) != 0:
@@ -53,7 +54,7 @@ class GameFiles:
         actual = fingerprint(game)
         self.expected = expected or actual
         if any(actual[key] != self.expected[key] for key in ("path", "device", "inode")):
-            raise ModsError("游戏目录身份已变化，已停止部署")
+            raise ModsError(tr("游戏目录身份已变化，已停止部署"))
 
     @contextmanager
     def parent(self, target: str, *, create: bool = False) -> Iterator[tuple[int, str]]:
@@ -65,7 +66,7 @@ class GameFiles:
                 self.expected["device"],
                 self.expected["inode"],
             ):
-                raise ModsError("游戏目录身份已变化，拒绝写入替换后的目录")
+                raise ModsError(tr("游戏目录身份已变化，拒绝写入替换后的目录"))
             for part in parts[:-1]:
                 if create:
                     try:
@@ -81,7 +82,7 @@ class GameFiles:
             yield descriptor, parts[-1]
         except OSError as error:
             if error.errno in (errno.ELOOP, errno.ENOTDIR):
-                raise ModsError("游戏目标含符号链接或非目录，已拒绝越界写入") from error
+                raise ModsError(tr("游戏目标含符号链接或非目录，已拒绝越界写入")) from error
             raise
         finally:
             os.close(descriptor)
@@ -94,7 +95,7 @@ class GameFiles:
             return None
         with os.fdopen(descriptor, "rb") as stream:
             if not stat.S_ISREG(os.fstat(stream.fileno()).st_mode):
-                raise ModsError("游戏目标不是普通文件")
+                raise ModsError(tr("游戏目标不是普通文件"))
             return hashlib.file_digest(stream, "sha256").hexdigest()
 
     def capture(self, target: str) -> tuple[str | None, int]:
@@ -104,13 +105,13 @@ class GameFiles:
                 with os.fdopen(descriptor, "rb") as stream:
                     info = os.fstat(stream.fileno())
                     if not stat.S_ISREG(info.st_mode):
-                        raise ModsError("游戏目标不是普通文件")
+                        raise ModsError(tr("游戏目标不是普通文件"))
                     digest, _ = self.objects.put(stream)
                     return digest, stat.S_IMODE(info.st_mode)
         except FileNotFoundError:
             return None, 0o644
         except OSError as error:
-            raise ModsError("无法安全读取游戏目标，请检查权限和链接") from error
+            raise ModsError(tr("无法安全读取游戏目标，请检查权限和链接")) from error
 
     def hash(self, target: str) -> str | None:
         try:
@@ -119,14 +120,14 @@ class GameFiles:
         except FileNotFoundError:
             return None
         except OSError as error:
-            raise ModsError("无法安全检查游戏文件") from error
+            raise ModsError(tr("无法安全检查游戏文件")) from error
 
     def clean_temp(self, target: str, temporary: str, known: set[str | None]) -> None:
         with self.parent(target, create=False) as (parent, _):
             digest = self.hash_at(parent, temporary)
             if digest is not None:
                 if digest not in known:
-                    raise ModsError("恢复临时文件与记录不一致，已保留文件")
+                    raise ModsError(tr("恢复临时文件与记录不一致，已保留文件"))
                 os.unlink(temporary, dir_fd=parent)
                 os.fsync(parent)
 
@@ -142,7 +143,7 @@ class GameFiles:
             descriptor = os.open(temporary, os.O_RDONLY | os.O_NOFOLLOW, dir_fd=parent)
             with os.fdopen(descriptor, "rb") as stream:
                 if not stat.S_ISREG(os.fstat(stream.fileno()).st_mode):
-                    raise ModsError("恢复临时文件类型无效，已保留")
+                    raise ModsError(tr("恢复临时文件类型无效，已保留"))
                 digest, _ = self.objects.put(stream)
             return digest
 
@@ -150,17 +151,17 @@ class GameFiles:
         self, target: str, before: str | None, after: str | None, mode: int, temporary: str
     ) -> None:
         if not re.fullmatch(r"\.deckymods-[a-f0-9]+(?:_r)?", temporary):
-            raise ModsError("部署临时文件标识无效")
+            raise ModsError(tr("部署临时文件标识无效"))
         with self.parent(target, create=after is not None) as (parent, name):
             if self.hash_at(parent, name) != before:
-                raise ModsError("游戏文件被其他程序修改，已停止以避免覆盖")
+                raise ModsError(tr("游戏文件被其他程序修改，已停止以避免覆盖"))
             if before == after:
                 return
             if after is None:
                 rename_at(parent, name, temporary, exchange=False)
                 if self.hash_at(parent, temporary) != before:
                     rename_at(parent, temporary, name, exchange=False)
-                    raise ModsError("游戏文件在操作中被修改，已保留原内容")
+                    raise ModsError(tr("游戏文件在操作中被修改，已保留原内容"))
                 os.unlink(temporary, dir_fd=parent)
                 os.fsync(parent)
                 return
@@ -183,7 +184,7 @@ class GameFiles:
                     if self.hash_at(parent, temporary) != before:
                         if self.hash_at(parent, name) == after:
                             rename_at(parent, temporary, name, exchange=True)
-                        raise ModsError("游戏文件在原子替换时被修改，已停止并保留文件")
+                        raise ModsError(tr("游戏文件在原子替换时被修改，已停止并保留文件"))
                     os.unlink(temporary, dir_fd=parent)
                 os.fsync(parent)
             except BaseException:

@@ -4,6 +4,7 @@ import ssl
 from pathlib import Path
 
 from .errors import ModsError
+from .i18n import tr
 
 _SYSTEM_BUNDLES = (
     Path("/etc/ssl/cert.pem"),
@@ -26,4 +27,4 @@ def trusted_context() -> ssl.SSLContext:
             continue
         if context.cert_store_stats()["x509_ca"]:
             return context
-    raise ModsError("系统 HTTPS 证书库不可用，请检查 SteamOS 系统证书后重试")
+    raise ModsError(tr("系统 HTTPS 证书库不可用，请检查 SteamOS 系统证书后重试"))

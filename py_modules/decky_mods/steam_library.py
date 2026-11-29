@@ -6,6 +6,8 @@ import os
 import re
 from pathlib import Path
 
+from .i18n import tr
+
 MAX_LIBRARIES = 64
 MAX_MANIFESTS = 4096
 MAX_DIRECTORY_ENTRIES = 16384
@@ -84,17 +86,17 @@ def manifest_candidates(libraries: list[Path]) -> tuple[list[tuple[Path, str]], 
                 for entry in entries:
                     entries_seen += 1
                     if entries_seen > MAX_DIRECTORY_ENTRIES or len(result) >= MAX_MANIFESTS:
-                        return result, [*issues, "Steam 游戏库清单数量过多，扫描已达到安全上限"]
+                        return result, [*issues, tr("Steam 游戏库清单数量过多，扫描已达到安全上限")]
                     match = _MANIFEST.fullmatch(entry.name)
                     if not match:
                         continue
                     app_id = match[1]
                     if not valid_app_id(app_id) or not entry.is_file(follow_symlinks=False):
-                        issues.append("部分 Steam 安装清单无效，已跳过")
+                        issues.append(tr("部分 Steam 安装清单无效，已跳过"))
                         continue
                     result.append((library, app_id))
         except (OSError, ValueError):
-            issues.append("部分 Steam 安装清单无法安全读取，请检查 Steam 存储设置")
+            issues.append(tr("部分 Steam 安装清单无法安全读取，请检查 Steam 存储设置"))
     return result, issues
 
 
@@ -104,17 +106,22 @@ def discovered_entry(app_id: str, name: str) -> dict:
         "id": f"steam-{app_id}",
         "name": name,
         "series": "steam-installed",
-        "series_name": "其他已安装游戏",
+        "series_name": tr("其他已安装游戏"),
         "steam_app_ids": [app_id],
         "nexus_domain": "",
         "adapter": "catalog",
         "adapter_config": {},
         "support": "catalog",
         "requirements": [
-            "已从 Steam 安装清单识别；尚无专用适配与已核实的 Nexus 游戏映射。",
-            "请按 MOD 作者说明准备与游戏根目录结构一致的本地 ZIP 压缩包，并明确选择根目录安装。",
-            "前置加载器、启动项和版本兼容性须按作者说明配置；仅列出游戏不代表已验证 MOD 兼容性。",
+            tr("已从 Steam 安装清单识别；尚无专用适配与已核实的 Nexus 游戏映射。"),
+            tr(
+                "请按 MOD 作者说明准备与游戏根目录结构一致的本地 ZIP 压缩包，并明确选择根目录安装。"
+            ),
+            tr(
+                "前置加载器、启动项和版本兼容性须按作者说明配置；仅列出游戏不"
+                "代表已验证 MOD 兼容性。"
+            ),
         ],
         "sources": [f"https://store.steampowered.com/app/{app_id}/"],
-        "validation": "Steam 本地安装清单验证；未进行 MOD 硬件兼容性测试。",
+        "validation": tr("Steam 本地安装清单验证；未进行 MOD 硬件兼容性测试。"),
     }

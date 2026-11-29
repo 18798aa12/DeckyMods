@@ -3,6 +3,7 @@
 import json
 
 from .errors import ModsError
+from .i18n import tr
 
 
 def _without_comments(text: str) -> str:
@@ -64,4 +65,4 @@ def manifest_object(raw: bytes) -> dict:
             raise ValueError("Manifest is not an object")
         return value
     except (ValueError, UnicodeError, RecursionError):
-        raise ModsError("SMAPI 清单 JSON 无效、注释未闭合或包含重复键") from None
+        raise ModsError(tr("SMAPI 清单 JSON 无效、注释未闭合或包含重复键")) from None

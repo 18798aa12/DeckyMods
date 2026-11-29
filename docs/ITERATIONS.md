@@ -34,3 +34,13 @@
 - 修复：已安装 MOD 操作统一检查安装状态、绝对目录和目录错误；安装身份冲突时丢弃详情，待重新确认；运行或 Steam 维护状态任一读取为真都保留保护。手动发现另一安装也清除旧操作。
 - 回归：先复现11项失败再修复；覆盖断盘、卸载、目录错误、路径/AppID/Build变化、两种快照顺序、运行/维护保护与独立读取失败。
 - 检查：前端238项、后端899项通过（2项平台跳过），后端覆盖率91.29%；类型、构建、Ruff和依赖审计通过。通用与TypeScript独立审阅通过；Linux发行检查及设备更新验证另行执行，不以单元测试代替。
+
+## Console-language localization
+
+- Trigger: the original interface and bundled guidance used Chinese regardless of the Steam console language; a translation-only build would instead remove Chinese for Chinese-language users.
+- Change: preserve the exact original Chinese keys/data and provide English for every non-Chinese or unknown console locale. A Steam-language startup gate confirms the same language with the backend before any data panel mounts. A language-neutral pending placeholder prevents a transient English label on a Chinese console.
+- Presentation only: fixed interface/backend messages and bundled guide/catalog prose are localized. Game/mod/user/source text, identifiers, protocol values, operational paths, deployment/rollback rules, account storage, update source, signing keys, and TLS checks are unchanged. Cached messages and background workers share the selected locale.
+- Regression: added locale alias/fallback, startup ordering/retry, Chinese panel, cached-error, worker-message, guide/catalog, and dynamic-data preservation checks. The new backend tests initially failed before the localization implementation; the loading-placeholder regression failed before the language-neutral fix.
+- Review: independent frontend/backend/data review found no deployment, identity, or security changes. Original catalog/guide bytes and protected legacy hashes are restored, while translations are supplied at presentation time.
+- Local backend checks on Python 3.12: 923 passed; the existing empty-CA fixture fails its precondition because this host retains one CA. The same test fails on untouched pinned upstream commit `153cb76e828db27acb4847c54cd056c8116536c1`. TLS verification and the regression test remain intact. Frontend/build/package results are recorded in the accompanying verification report.
+- All checks use disposable local fixtures. No Steam Deck, live game installation, user account, or Decky frozen runtime was accessed or validated.

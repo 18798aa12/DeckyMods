@@ -73,11 +73,11 @@ def test_rejects_colliding_archive_names(tmp_path, entries):
 def test_archive_expansion_and_count_limits(tmp_path):
     source = tmp_path / "large.zip"
     make_zip(source, [("big.pak", b"a" * 4096)])
-    with pytest.raises(ModsError, match="大小|限制"):
+    with pytest.raises(ModsError, match="(?i)size|limit"):
         extract_archive(source, tmp_path / "out", max_bytes=100)
     source = tmp_path / "many.zip"
     make_zip(source, [(f"{index}.txt", b"a") for index in range(4)])
-    with pytest.raises(ModsError, match="数量|限制"):
+    with pytest.raises(ModsError, match="(?i)more files|too many|limit"):
         extract_archive(source, tmp_path / "many", max_files=2)
 
 
@@ -92,7 +92,7 @@ def test_corrupt_empty_cancelled_and_linked_input(tmp_path):
     make_zip(source, [("mod.pak", b"payload")])
     cancel = threading.Event()
     cancel.set()
-    with pytest.raises(ModsError, match="取消"):
+    with pytest.raises(ModsError, match="(?i)cancel"):
         extract_archive(source, tmp_path / "cancel", cancel=cancel)
     link = tmp_path / "link.zip"
     link.symlink_to(source)

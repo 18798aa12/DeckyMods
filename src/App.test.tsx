@@ -10,15 +10,15 @@ describe("DeckyMods workflows", () => {
     render(<App />);
     await screen.findByText("DeckyMods 0.1.0");
     expect(
-      screen.queryByRole("button", { name: "选择 Resident Evil 4" }),
+      screen.queryByRole("button", { name: "Select Resident Evil 4" }),
     ).toBeNull();
     await selectGame();
     expect(screen.queryByText("示例服装")).toBeNull();
     fireEvent.click(
-      screen.getByRole("button", { name: "展开已安装 MOD（1）" }),
+      screen.getByRole("button", { name: "Expand installed mods (1)" }),
     );
-    expect(await screen.findByRole("button", { name: "展开“示例服装”" })).toBeTruthy();
-    expect(screen.queryByRole("button", { name: "禁用 MOD" })).toBeNull();
+    expect(await screen.findByRole("button", { name: "Expand “示例服装”" })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Disable mod" })).toBeNull();
   });
   it("keeps a requested MOD list open after delayed game selection and polling", async () => {
     vi.useFakeTimers();
@@ -28,20 +28,20 @@ describe("DeckyMods workflows", () => {
     }));
     render(<App />);
     await act(async () => {});
-    fireEvent.click(screen.getByRole("button", { name: "展开游戏列表（1）" }));
-    fireEvent.click(screen.getByRole("button", { name: "选择 Resident Evil 4" }));
-    expect(screen.queryByText("当前游戏：Resident Evil 4")).toBeNull();
-    expect(screen.queryByRole("button", { name: "展开已安装 MOD（1）" })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Expand game list (1)" }));
+    fireEvent.click(screen.getByRole("button", { name: "Select Resident Evil 4" }));
+    expect(screen.queryByText("Current game: Resident Evil 4")).toBeNull();
+    expect(screen.queryByRole("button", { name: "Expand installed mods (1)" })).toBeNull();
     await act(async () => { finishSelection?.(gameView); });
-    expect(screen.getByText("当前游戏：Resident Evil 4")).toBeTruthy();
+    expect(screen.getByText("Current game: Resident Evil 4")).toBeTruthy();
     await act(async () => {
-      fireEvent.click(screen.getByRole("button", { name: "展开已安装 MOD（1）" }));
+      fireEvent.click(screen.getByRole("button", { name: "Expand installed mods (1)" }));
     });
-    expect(screen.getByRole("button", { name: "展开“示例服装”" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Expand “示例服装”" })).toBeTruthy();
     await act(async () => { vi.advanceTimersByTime(3000); });
     expect(mocks.getGame).toHaveBeenCalledTimes(2);
-    expect(screen.getByRole("button", { name: "展开“示例服装”" })).toBeTruthy();
-    expect(screen.queryByRole("button", { name: "禁用 MOD" })).toBeNull();
+    expect(screen.getByRole("button", { name: "Expand “示例服装”" })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Disable mod" })).toBeNull();
   });
   it("binds a masked API key and clears it after success", async () => {
     mocks.bindAccount.mockResolvedValue({
@@ -51,17 +51,17 @@ describe("DeckyMods workflows", () => {
     });
     render(<App />);
     fireEvent.click(
-      await screen.findByRole("button", { name: "展开 Nexus 账号" }),
+      await screen.findByRole("button", { name: "Expand Nexus account" }),
     );
     const key = screen.getByLabelText("Nexus API Key") as HTMLInputElement;
     expect(key.type).toBe("password");
     fireEvent.change(key, { target: { value: "private-key" } });
-    fireEvent.click(screen.getByText("绑定账号"));
+    fireEvent.click(screen.getByText("Bind account"));
     await waitFor(() =>
       expect(mocks.bindAccount).toHaveBeenCalledWith("private-key"),
     );
     await waitFor(() => expect(key.value).toBe(""));
-    expect(await screen.findByText("player · 普通会员")).toBeTruthy();
+    expect(await screen.findByText("player · Free member")).toBeTruthy();
   });
   it("asks free members to confirm the selected file on the Nexus website", async () => {
     mocks.resolveMod.mockResolvedValue({
@@ -101,14 +101,14 @@ describe("DeckyMods workflows", () => {
     });
     render(<App />);
     await selectGame();
-    fireEvent.change(screen.getByLabelText("MOD 编号或 Nexus 网址"), {
+    fireEvent.change(screen.getByLabelText("Mod ID or Nexus URL"), {
       target: { value: "42" },
     });
-    fireEvent.click(screen.getByText("查找 MOD"));
-    await screen.findByText("作者：author");
-    const download = screen.getByText("获取所选文件") as HTMLButtonElement;
+    fireEvent.click(screen.getByText("Find mod"));
+    await screen.findByText("Author: author");
+    const download = screen.getByText("Get selected file") as HTMLButtonElement;
     expect(download.disabled).toBe(true);
-    fireEvent.change(screen.getByLabelText("选择下载文件"), {
+    fireEvent.change(screen.getByLabelText("Choose a download file"), {
       target: { value: "10" },
     });
     fireEvent.click(download);
@@ -117,7 +117,7 @@ describe("DeckyMods workflows", () => {
     );
     expect(mocks.external).toHaveBeenCalledWith(browser);
     expect(
-      await screen.findByText(/普通会员需在 Nexus 网页确认下载/),
+      await screen.findByText(/Free members must confirm the download on the Nexus website/),
     ).toBeTruthy();
   });
   it("keeps an archive picker result across the QAM hidden interval", async () => {
@@ -131,7 +131,7 @@ describe("DeckyMods workflows", () => {
     mocks.importArchive.mockResolvedValue(job);
     const view = render(<App />);
     await selectGame();
-    fireEvent.click(screen.getByText("选择本地 MOD 压缩包"));
+    fireEvent.click(screen.getByText("Select a local mod archive"));
     await waitFor(() => expect(mocks.picker).toHaveBeenCalled());
     mocks.visible.mockReturnValue(false);
     view.rerender(<App />);
@@ -147,7 +147,7 @@ describe("DeckyMods workflows", () => {
     );
     mocks.visible.mockReturnValue(true);
     view.rerender(<App />);
-    expect(await screen.findByText("压缩包已加入检查队列")).toBeTruthy();
+    expect(await screen.findByText("Archive queued for inspection")).toBeTruthy();
   });
   it("uses the backend download directory for custom users and XDG locations", async () => {
     mocks.getImportDirectory.mockResolvedValue("/home/player/下载");
@@ -155,7 +155,7 @@ describe("DeckyMods workflows", () => {
     mocks.importArchive.mockResolvedValue(job);
     render(<App />);
     await selectGame();
-    fireEvent.click(screen.getByText("选择本地 MOD 压缩包"));
+    fireEvent.click(screen.getByText("Select a local mod archive"));
     await waitFor(() =>
       expect(mocks.importArchive).toHaveBeenCalledWith(
         "re4",
@@ -174,11 +174,11 @@ describe("DeckyMods workflows", () => {
     mocks.importArchive.mockResolvedValue(job);
     render(<App />);
     await selectGame();
-    fireEvent.click(screen.getByText("选择本地 MOD 压缩包"));
-    await screen.findByText(/无法读取导入目录，请重试/);
+    fireEvent.click(screen.getByText("Select a local mod archive"));
+    await screen.findByText(/Could not read the import folder. Please try again/);
     expect(mocks.picker).not.toHaveBeenCalled();
     expect(mocks.importArchive).not.toHaveBeenCalled();
-    fireEvent.click(screen.getByText("选择本地 MOD 压缩包"));
+    fireEvent.click(screen.getByText("Select a local mod archive"));
     await waitFor(() => expect(mocks.importArchive).toHaveBeenCalledOnce());
     expect(mocks.picker.mock.calls[0]?.[1]).toBe("/home/player/Downloads");
   });
@@ -192,10 +192,10 @@ describe("DeckyMods workflows", () => {
     );
     const view = render(<App />);
     await selectGame();
-    fireEvent.click(screen.getByText("选择本地 MOD 压缩包"));
+    fireEvent.click(screen.getByText("Select a local mod archive"));
     await waitFor(() => expect(releaseDirectory).toBeTypeOf("function"));
     expect(
-      (screen.getByText("当前：Resident Evil 4") as HTMLButtonElement).disabled,
+      (screen.getByText("Current: Resident Evil 4") as HTMLButtonElement).disabled,
     ).toBe(true);
     view.unmount();
     await act(async () => {
@@ -208,8 +208,8 @@ describe("DeckyMods workflows", () => {
     mocks.getImportDirectory.mockResolvedValue("relative/downloads");
     render(<App />);
     await selectGame();
-    fireEvent.click(screen.getByText("选择本地 MOD 压缩包"));
-    await screen.findByText("导入目录无效，请重试。");
+    fireEvent.click(screen.getByText("Select a local mod archive"));
+    await screen.findByText("Invalid import folder. Please try again.");
     expect(mocks.picker).not.toHaveBeenCalled();
     expect(mocks.importArchive).not.toHaveBeenCalled();
   });
@@ -217,10 +217,10 @@ describe("DeckyMods workflows", () => {
     mocks.picker.mockResolvedValue({ path: "/home/deck/Downloads/folder" });
     render(<App />);
     await selectGame();
-    fireEvent.click(screen.getByText("选择本地 MOD 压缩包"));
+    fireEvent.click(screen.getByText("Select a local mod archive"));
     expect(await screen.findByRole("alert")).toHaveProperty(
       "textContent",
-      expect.stringContaining("ZIP、7z 或 RAR"),
+      expect.stringContaining("ZIP, 7z, or RAR"),
     );
     expect(mocks.importArchive).not.toHaveBeenCalled();
   });
@@ -230,13 +230,13 @@ describe("DeckyMods workflows", () => {
     mocks.installPlan.mockResolvedValue({ ...job, phase: "complete" });
     render(<App />);
     fireEvent.click(
-      await screen.findByRole("button", { name: "展开下载与安装任务（1）" }),
+      await screen.findByRole("button", { name: "Expand download and installation tasks (1)" }),
     );
-    fireEvent.click(screen.getByText("预览安装"));
+    fireEvent.click(screen.getByText("Preview installation"));
     await screen.findByText("example.pak");
-    const install = screen.getByText("确认安装") as HTMLButtonElement;
+    const install = screen.getByText("Confirm installation") as HTMLButtonElement;
     expect(install.disabled).toBe(true);
-    fireEvent.click(screen.getByLabelText("我确认覆盖上述冲突文件"));
+    fireEvent.click(screen.getByLabelText("I confirm overwriting the conflicting files above"));
     fireEvent.click(install);
     await waitFor(() =>
       expect(mocks.installPlan).toHaveBeenCalledWith("p1", true),
@@ -250,16 +250,16 @@ describe("DeckyMods workflows", () => {
     mocks.uninstallMod.mockResolvedValue({ ...gameView, mods: [] });
     render(<App />);
     await selectGame();
-    fireEvent.click(screen.getByText("展开已安装 MOD（1）"));
-    fireEvent.click(screen.getByText("展开“示例服装”"));
-    fireEvent.click(screen.getByText("禁用 MOD"));
+    fireEvent.click(screen.getByText("Expand installed mods (1)"));
+    fireEvent.click(screen.getByText("Expand “示例服装”"));
+    fireEvent.click(screen.getByText("Disable mod"));
     await waitFor(() =>
       expect(mocks.setModEnabled).toHaveBeenCalledWith("re4", "m1", false),
     );
-    await screen.findByText("启用 MOD");
-    fireEvent.click(screen.getByText("卸载 MOD"));
+    await screen.findByText("Enable mod");
+    fireEvent.click(screen.getByText("Uninstall mod"));
     expect(mocks.uninstallMod).not.toHaveBeenCalled();
-    fireEvent.click(screen.getByText("确认卸载“示例服装”"));
+    fireEvent.click(screen.getByText("Confirm uninstall of “示例服装”"));
     await waitFor(() =>
       expect(mocks.uninstallMod).toHaveBeenCalledWith("re4", "m1"),
     );
@@ -272,24 +272,24 @@ describe("DeckyMods workflows", () => {
     mocks.getPlan.mockResolvedValue({ ...plan, conflicts: [] });
     render(<App />);
     await selectGame();
-    expect(screen.getByText(/已安装 · Steam 更新中/)).toBeTruthy();
+    expect(screen.getByText(/Installed · Steam update in progress/)).toBeTruthy();
     expect(
-      (screen.getByText("选择本地 MOD 压缩包") as HTMLButtonElement).disabled,
+      (screen.getByText("Select a local mod archive") as HTMLButtonElement).disabled,
     ).toBe(true);
-    fireEvent.change(screen.getByLabelText("MOD 编号或 Nexus 网址"), {
+    fireEvent.change(screen.getByLabelText("Mod ID or Nexus URL"), {
       target: { value: "42" },
     });
-    expect((screen.getByText("查找 MOD") as HTMLButtonElement).disabled).toBe(
+    expect((screen.getByText("Find mod") as HTMLButtonElement).disabled).toBe(
       false,
     );
-    fireEvent.click(screen.getByText("展开已安装 MOD（1）"));
-    fireEvent.click(screen.getByText("展开“示例服装”"));
-    expect((screen.getByText("禁用 MOD") as HTMLButtonElement).disabled).toBe(true);
-    expect((screen.getByText("卸载 MOD") as HTMLButtonElement).disabled).toBe(true);
-    fireEvent.click(screen.getByText("展开下载与安装任务（1）"));
-    fireEvent.click(screen.getByText("预览安装"));
-    await screen.findByText(/安装预览：示例服装/);
-    expect((screen.getByText("确认安装") as HTMLButtonElement).disabled).toBe(true);
+    fireEvent.click(screen.getByText("Expand installed mods (1)"));
+    fireEvent.click(screen.getByText("Expand “示例服装”"));
+    expect((screen.getByText("Disable mod") as HTMLButtonElement).disabled).toBe(true);
+    expect((screen.getByText("Uninstall mod") as HTMLButtonElement).disabled).toBe(true);
+    fireEvent.click(screen.getByText("Expand download and installation tasks (1)"));
+    fireEvent.click(screen.getByText("Preview installation"));
+    await screen.findByText(/Install preview: 示例服装/);
+    expect((screen.getByText("Confirm installation") as HTMLButtonElement).disabled).toBe(true);
     expect(mocks.installPlan).not.toHaveBeenCalled();
   });
   it("refreshes a ready task's game after switching to another game", async () => {
@@ -308,12 +308,12 @@ describe("DeckyMods workflows", () => {
     mocks.getStatus.mockResolvedValue({ ...status, jobs: [job] });
     mocks.getPlan.mockResolvedValue({ ...plan, conflicts: [] });
     const view = render(<App />);
-    fireEvent.click(await screen.findByText("展开游戏列表（2）"));
-    fireEvent.click(screen.getByText("选择 Stellar Blade"));
-    await screen.findByText("当前游戏：Stellar Blade");
-    fireEvent.click(screen.getByText("展开下载与安装任务（1）"));
-    fireEvent.click(screen.getByText("预览安装"));
-    const install = (await screen.findByText("确认安装")) as HTMLButtonElement;
+    fireEvent.click(await screen.findByText("Expand game list (2)"));
+    fireEvent.click(screen.getByText("Select Stellar Blade"));
+    await screen.findByText("Current game: Stellar Blade");
+    fireEvent.click(screen.getByText("Expand download and installation tasks (1)"));
+    fireEvent.click(screen.getByText("Preview installation"));
+    const install = (await screen.findByText("Confirm installation")) as HTMLButtonElement;
     expect(install.disabled).toBe(true);
 
     mocks.listGames.mockResolvedValue([game, otherGame]);
@@ -322,17 +322,17 @@ describe("DeckyMods workflows", () => {
     mocks.visible.mockReturnValue(true);
     view.rerender(<App />);
     await waitFor(() => expect(install.disabled).toBe(false));
-    expect(screen.getByText("当前游戏：Stellar Blade")).toBeTruthy();
+    expect(screen.getByText("Current game: Stellar Blade")).toBeTruthy();
     expect(mocks.getGame).not.toHaveBeenCalledWith("re4");
   });
   it("preserves a failed action message when background state succeeds", async () => {
     mocks.bindAccount.mockRejectedValue(new Error("账号无效"));
     const view = render(<App />);
-    fireEvent.click(await screen.findByText("展开 Nexus 账号"));
+    fireEvent.click(await screen.findByText("Expand Nexus account"));
     fireEvent.change(screen.getByLabelText("Nexus API Key"), {
       target: { value: "bad" },
     });
-    fireEvent.click(screen.getByText("绑定账号"));
+    fireEvent.click(screen.getByText("Bind account"));
     await screen.findByText("账号无效");
     mocks.visible.mockReturnValue(false);
     view.rerender(<App />);
@@ -366,16 +366,16 @@ describe("DeckyMods workflows", () => {
     mocks.visible.mockReturnValue(true);
     view.rerender(<App />);
     await waitFor(() => expect(releasePoll).toBeTypeOf("function"));
-    fireEvent.click(screen.getByText("展开 Nexus 账号"));
+    fireEvent.click(screen.getByText("Expand Nexus account"));
     fireEvent.change(screen.getByLabelText("Nexus API Key"), {
       target: { value: "private" },
     });
-    fireEvent.click(screen.getByText("绑定账号"));
-    await screen.findByText("fresh-account · 普通会员");
+    fireEvent.click(screen.getByText("Bind account"));
+    await screen.findByText("fresh-account · Free member");
     await act(async () => {
       releasePoll?.(status);
     });
-    expect(screen.getByText("fresh-account · 普通会员")).toBeTruthy();
+    expect(screen.getByText("fresh-account · Free member")).toBeTruthy();
   });
   it("does not duplicate an import when activated twice before the picker resolves", async () => {
     let releasePicker: ((value: { path: string }) => void) | undefined;
@@ -392,7 +392,7 @@ describe("DeckyMods workflows", () => {
       </StrictMode>,
     );
     await selectGame();
-    const button = screen.getByText("选择本地 MOD 压缩包");
+    const button = screen.getByText("Select a local mod archive");
     fireEvent.click(button);
     fireEvent.click(button);
     await waitFor(() => expect(mocks.picker).toHaveBeenCalledOnce());
@@ -408,11 +408,11 @@ describe("DeckyMods workflows", () => {
     mocks.importArchive.mockResolvedValue(job);
     render(<App />);
     await selectGame();
-    fireEvent.click(screen.getByText("选择本地 MOD 压缩包"));
-    await screen.findByText("选择本地 MOD 压缩包");
+    fireEvent.click(screen.getByText("Select a local mod archive"));
+    await screen.findByText("Select a local mod archive");
     expect(screen.queryByRole("alert")).toBeNull();
     expect(mocks.importArchive).not.toHaveBeenCalled();
-    fireEvent.click(screen.getByText("选择本地 MOD 压缩包"));
+    fireEvent.click(screen.getByText("Select a local mod archive"));
     await waitFor(() =>
       expect(mocks.importArchive).toHaveBeenCalledWith(
         "re4",
@@ -426,12 +426,12 @@ describe("DeckyMods workflows", () => {
     render(<App />);
     await selectGame();
     const input = screen.getByLabelText(
-      "手动接收 NXM 链接（可选）",
+      "Paste an NXM link (optional)",
     ) as HTMLInputElement;
     fireEvent.change(input, {
       target: { value: "nxm://game/mods/42/files/9?key=private" },
     });
-    fireEvent.click(screen.getByText("接收 NXM 下载"));
+    fireEvent.click(screen.getByText("Receive NXM download"));
     await screen.findByText("NXM 已过期");
     expect(input.value).toBe("");
     expect(mocks.acceptNxm).toHaveBeenCalledWith(
@@ -447,10 +447,10 @@ describe("DeckyMods workflows", () => {
       blocked_reason: "该安装布局尚未适配",
     });
     render(<App />);
-    fireEvent.click(await screen.findByText("展开下载与安装任务（1）"));
-    fireEvent.click(screen.getByText("预览安装"));
+    fireEvent.click(await screen.findByText("Expand download and installation tasks (1)"));
+    fireEvent.click(screen.getByText("Preview installation"));
     await screen.findByText("该安装布局尚未适配");
-    expect((screen.getByText("确认安装") as HTMLButtonElement).disabled).toBe(
+    expect((screen.getByText("Confirm installation") as HTMLButtonElement).disabled).toBe(
       true,
     );
     expect(mocks.installPlan).not.toHaveBeenCalled();
@@ -468,15 +468,15 @@ describe("DeckyMods workflows", () => {
       },
     ]);
     render(<App />);
-    fireEvent.click(await screen.findByText("展开游戏列表（1）"));
-    expect(screen.queryByText("选择 Stellar Blade")).toBeNull();
-    fireEvent.click(screen.getByLabelText("只显示已安装游戏"));
-    fireEvent.change(screen.getByLabelText("搜索游戏或系列"), {
+    fireEvent.click(await screen.findByText("Expand game list (1)"));
+    expect(screen.queryByText("Select Stellar Blade")).toBeNull();
+    fireEvent.click(screen.getByLabelText("Installed games only"));
+    fireEvent.change(screen.getByLabelText("Search games or series"), {
       target: { value: "剑星" },
     });
-    const stellar = screen.getByText("选择 Stellar Blade") as HTMLButtonElement;
+    const stellar = screen.getByText("Select Stellar Blade") as HTMLButtonElement;
     expect(stellar.disabled).toBe(true);
-    expect(screen.queryByText("选择 Resident Evil 4")).toBeNull();
+    expect(screen.queryByText("Select Resident Evil 4")).toBeNull();
   });
 
   it("pages a large game catalog and resets pagination when searching", async () => {
@@ -488,13 +488,13 @@ describe("DeckyMods workflows", () => {
       })),
     );
     render(<App />);
-    fireEvent.click(await screen.findByText("展开游戏列表（12）"));
-    expect(screen.queryByText("选择 Game 11")).toBeNull();
-    fireEvent.click(screen.getByText("下一页游戏"));
-    expect(screen.getByText("选择 Game 11")).toBeTruthy();
-    fireEvent.change(screen.getByLabelText("搜索游戏或系列"), {
+    fireEvent.click(await screen.findByText("Expand game list (12)"));
+    expect(screen.queryByText("Select Game 11")).toBeNull();
+    fireEvent.click(screen.getByText("Next games"));
+    expect(screen.getByText("Select Game 11")).toBeTruthy();
+    fireEvent.change(screen.getByLabelText("Search games or series"), {
       target: { value: "Game 0" },
     });
-    expect(screen.getByText("选择 Game 0")).toBeTruthy();
+    expect(screen.getByText("Select Game 0")).toBeTruthy();
   });
 });

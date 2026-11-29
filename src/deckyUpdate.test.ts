@@ -25,19 +25,19 @@ describe("native Decky update confirmation", () => {
   ])("rejects malformed backend handoff: %j", async (override) => {
     const call = vi.fn();
     vi.stubGlobal("window", { DeckyBackend: { call } });
-    await expect(requestPluginUpdate({ ...artifact, ...override })).rejects.toThrow("更新安装包信息无效");
+    await expect(requestPluginUpdate({ ...artifact, ...override })).rejects.toThrow("Invalid update-package information");
     expect(call).not.toHaveBeenCalled();
   });
   it("explains the missing Decky interface", async () => {
     vi.stubGlobal("window", {});
-    await expect(requestPluginUpdate(artifact)).rejects.toThrow("Decky 更新接口暂不可用");
+    await expect(requestPluginUpdate(artifact)).rejects.toThrow("Decky's update interface is temporarily unavailable");
   });
   it("sanitizes native failure without pretending installation succeeded", async () => {
     vi.stubGlobal("window", { DeckyBackend: { call: vi.fn().mockRejectedValue(new Error("PRIVATE token")) } });
-    await expect(requestPluginUpdate(artifact)).rejects.toThrow("无法打开 Decky 更新确认窗口");
+    await expect(requestPluginUpdate(artifact)).rejects.toThrow("Could not open Decky's update confirmation");
   });
   it("handles explicit loader rejection", async () => {
     vi.stubGlobal("window", { DeckyBackend: { call: vi.fn().mockResolvedValue(false) } });
-    await expect(requestPluginUpdate(artifact)).rejects.toThrow("无法打开 Decky 更新确认窗口");
+    await expect(requestPluginUpdate(artifact)).rejects.toThrow("Could not open Decky's update confirmation");
   });
 });

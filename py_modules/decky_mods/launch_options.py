@@ -10,11 +10,12 @@ import uuid
 from pathlib import Path
 
 from .errors import ModsError
+from .i18n import tr
 from .launch_parser import merge_options, validate_text
 from .paths import atomic_write, private_directory
 
-_CORRUPT = "启动项备份或记录无效，请保留备份并联系维护者；没有修改 Steam 设置。"
-_DIVERGED = "启动选项已在外部更改，已停止自动恢复或覆盖，请先在 Steam 属性中检查。"
+_CORRUPT = tr("启动项备份或记录无效，请保留备份并联系维护者；没有修改 Steam 设置。")
+_DIVERGED = tr("启动选项已在外部更改，已停止自动恢复或覆盖，请先在 Steam 属性中检查。")
 
 
 class LaunchOptions:
@@ -22,7 +23,7 @@ class LaunchOptions:
 
     def __init__(self, directory: Path) -> None:
         if not directory.is_absolute() or any(path.is_symlink() for path in directory.parents):
-            raise ModsError("启动项私有目录不能经过符号链接，请检查插件数据目录。")
+            raise ModsError(tr("启动项私有目录不能经过符号链接，请检查插件数据目录。"))
         self.directory = directory
         private_directory(directory)
 
@@ -136,7 +137,9 @@ class LaunchOptions:
                 json.dumps(state, ensure_ascii=False).encode("utf-8"),
             )
         except (OSError, ValueError, UnicodeError):
-            raise ModsError("无法安全保存启动项备份，请检查插件数据目录权限和剩余空间。") from None
+            raise ModsError(
+                tr("无法安全保存启动项备份，请检查插件数据目录权限和剩余空间。")
+            ) from None
 
     def status(self, game: dict) -> dict:
         """Report safe requirements without exposing private launch-option strings."""
@@ -145,7 +148,7 @@ class LaunchOptions:
             return {
                 "supported": False,
                 "required": False,
-                "reason": "当前仅识别已安装且适配完成的 REFramework 游戏。",
+                "reason": tr("当前仅识别已安装且适配完成的 REFramework 游戏。"),
                 "app_id": None,
                 "auto_enabled": True,
                 "backup_available": False,
@@ -156,12 +159,14 @@ class LaunchOptions:
             "supported": True,
             "required": required,
             "reason": (
-                "检测到后续外部启动项修改；可继续合并，为保留修改已禁止恢复旧备份。"
+                tr("检测到后续外部启动项修改；可继续合并，为保留修改已禁止恢复旧备份。")
                 if not state["restore_safe"]
                 else (
-                    "检测到 REFramework，需要 Proton DLL 启动项；将保留已有插帧与其他参数。"
+                    tr("检测到 REFramework，需要 Proton DLL 启动项；将保留已有插帧与其他参数。")
                     if required
-                    else "尚未检测到游戏根目录中的 REFramework dinput8.dll，不会自动添加启动项。"
+                    else tr(
+                        "尚未检测到游戏根目录中的 REFramework dinput8.dll，不会自动添加启动项。"
+                    )
                 )
             ),
             "app_id": app_id,
@@ -172,17 +177,17 @@ class LaunchOptions:
     def _guard(self, game: dict, require_loader: bool = True) -> str:
         app_id = self._identity(game)
         if app_id is None:
-            raise ModsError("未找到支持自动配置的已安装游戏，请刷新游戏列表。")
+            raise ModsError(tr("未找到支持自动配置的已安装游戏，请刷新游戏列表。"))
         if game.get("running") or game.get("updating"):
-            raise ModsError("请先完全退出游戏并等待 Steam 更新完成，再配置启动选项。")
+            raise ModsError(tr("请先完全退出游戏并等待 Steam 更新完成，再配置启动选项。"))
         if require_loader and not self._loader(game):
-            raise ModsError("未检测到有效 REFramework 加载器，请先安装匹配的官方版本。")
+            raise ModsError(tr("未检测到有效 REFramework 加载器，请先安装匹配的官方版本。"))
         return app_id
 
     def set_auto(self, game: dict, enabled: bool) -> dict:
         """Store a preference; this never writes Steam's launch options."""
         if not isinstance(enabled, bool):
-            raise ModsError("自动配置选项必须为开启或关闭。")
+            raise ModsError(tr("自动配置选项必须为开启或关闭。"))
         app_id = self._guard(game, require_loader=False)
         state = self._read(game, app_id)
         self._write(app_id, {**state, "auto_enabled": enabled})
@@ -227,33 +232,33 @@ class LaunchOptions:
     def prepare(self, game: dict, current: str, restore: bool = False) -> dict:
         """Persist intent before a native Steam mutation; retry safely after interruption."""
         if not isinstance(restore, bool):
-            raise ModsError("恢复选项无效。")
+            raise ModsError(tr("恢复选项无效。"))
         app_id = self._guard(game, require_loader=not restore)
         validate_text(current)
         state = self._observe(app_id, self._read(game, app_id), current)
         if restore and not state["restore_safe"]:
             raise ModsError(_DIVERGED)
         if not restore and not state["auto_enabled"]:
-            raise ModsError("自动配置已关闭，请先开启自动配置启动项。")
+            raise ModsError(tr("自动配置已关闭，请先开启自动配置启动项。"))
         pending = state["pending"]
         if pending is not None:
             if current == pending["after"]:
                 state = self._complete(app_id, state)
             elif current == pending["before"]:
                 if pending["restore"] != restore:
-                    raise ModsError("上次启动项操作尚未完成，请先重试上次操作。")
+                    raise ModsError(tr("上次启动项操作尚未完成，请先重试上次操作。"))
                 return self._change(app_id, pending)
             else:
                 raise ModsError(_DIVERGED)
         if restore:
             if state["original"] is None or state["last_written"] is None:
-                raise ModsError("没有可恢复的插件启动项备份。")
+                raise ModsError(tr("没有可恢复的插件启动项备份。"))
             if current != state["last_written"]:
                 raise ModsError(_DIVERGED)
             after = state["original"]
         else:
             if not state["auto_enabled"]:
-                raise ModsError("自动配置已关闭，请先开启自动配置启动项。")
+                raise ModsError(tr("自动配置已关闭，请先开启自动配置启动项。"))
             after = merge_options(current)
         if after == current:
             if restore:
@@ -273,9 +278,9 @@ class LaunchOptions:
         state = self._read(game, app_id)
         pending = state["pending"]
         if pending is None or pending["id"] != change_id:
-            raise ModsError("启动项操作标识已失效，请重新检查。")
+            raise ModsError(tr("启动项操作标识已失效，请重新检查。"))
         state = self._observe(app_id, state, observed)
         if pending["after"] != observed:
-            raise ModsError("Steam 尚未保存预期的启动选项，请重试；原始备份已保留。")
+            raise ModsError(tr("Steam 尚未保存预期的启动选项，请重试；原始备份已保留。"))
         self._complete(app_id, state)
         return self.status(game)

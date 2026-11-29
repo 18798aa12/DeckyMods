@@ -86,5 +86,5 @@ def test_corrupt_or_linked_guides_fail_closed(tmp_path):
 def test_deeply_nested_corrupt_guides_fail_with_actionable_safe_error(tmp_path):
     write_guides(tmp_path, [guide()])
     (tmp_path / "data/install_guides.json").write_text("[" * 1500 + "0" + "]" * 1500)
-    with pytest.raises(ModsError, match="重新安装"):
+    with pytest.raises(ModsError, match="(?i)reinstall"):
         InstallGuides(tmp_path).for_game({"id": "other"})

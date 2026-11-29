@@ -4,6 +4,7 @@ from pathlib import PurePosixPath
 from typing import NamedTuple
 
 from .errors import ModsError
+from .i18n import tr
 
 DATA_ROOTS = frozenset(
     {
@@ -70,7 +71,7 @@ def _identity(game: dict) -> DataIdentity:
     name = str(game.get("id", "")).casefold()
     app_ids = game.get("steam_app_ids", [])
     if not isinstance(app_ids, list) or any(not isinstance(value, str) for value in app_ids):
-        raise ModsError("游戏身份无效，请重新扫描")
+        raise ModsError(tr("游戏身份无效，请重新扫描"))
     named = [identity for identity in _IDENTITIES if name in identity.names]
     matched = [identity for identity in _IDENTITIES if identity.steam_ids.intersection(app_ids)]
     if (
@@ -82,10 +83,10 @@ def _identity(game: dict) -> DataIdentity:
         and matched
         and named[0] != matched[0]
     ):
-        raise ModsError("此游戏或分支尚未审核 Data 部署，或游戏身份不一致")
+        raise ModsError(tr("此游戏或分支尚未审核 Data 部署，或游戏身份不一致"))
     selected = named or matched
     if not selected:
-        raise ModsError("此游戏尚未审核 Data 部署，请使用专用说明或手动根目录预览")
+        raise ModsError(tr("此游戏尚未审核 Data 部署，请使用专用说明或手动根目录预览"))
     return selected[0]
 
 
@@ -98,12 +99,12 @@ def data_layout(items: list[tuple[PurePosixPath, PurePosixPath]], game: dict) ->
             wrapper_name = wrapper.casefold().replace(" ", "").replace("-", "").replace("_", "")
             named = [entry for entry in _IDENTITIES if wrapper_name in entry.names]
             if wrapper_name in _UNREVIEWED or named and named[0] != identity:
-                raise ModsError("压缩包明确属于另一个游戏，不能应用当前 Data 方案")
+                raise ModsError(tr("压缩包明确属于另一个游戏，不能应用当前 Data 方案"))
         if lower[0] in _EXTENDERS and lower[0] != identity.extender:
-            raise ModsError("检测到其它游戏的脚本扩展目录，请选择正确游戏与版本")
+            raise ModsError(tr("检测到其它游戏的脚本扩展目录，请选择正确游戏与版本"))
         extension = tail.suffix.casefold()
         if extension in {".ba2", ".bsa"} and extension != identity.archive:
-            raise ModsError("资源归档格式与所选游戏不匹配")
+            raise ModsError(tr("资源归档格式与所选游戏不匹配"))
         if extension == ".esl" and not identity.esl:
-            raise ModsError("此游戏分支未审核 ESL 支持，请使用匹配版本的 MOD")
+            raise ModsError(tr("此游戏分支未审核 ESL 支持，请使用匹配版本的 MOD"))
     return [{"source": str(source), "target": f"Data/{tail}"} for source, tail in items]

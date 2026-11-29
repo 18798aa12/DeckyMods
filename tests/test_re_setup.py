@@ -40,7 +40,7 @@ def test_config_drift_cannot_be_overwritten_by_restore(setup):
     manager.apply(game, ["LooseFileLoader_Enabled"])
     path = root / "re2_fw_config.txt"
     path.write_text(path.read_text() + "New_Option=keep\n")
-    with pytest.raises(ModsError, match="外部修改"):
+    with pytest.raises(ModsError, match="(?i)changed externally|external changes"):
         manager.restore(game)
     assert "New_Option=keep" in path.read_text()
 
@@ -52,10 +52,10 @@ def test_config_duplicate_missing_and_busy_are_blocked(setup):
     (root / "re2_fw_config.txt").write_text(
         "LooseFileLoader_Enabled=true\nLooseFileLoader_Enabled=false\n"
     )
-    with pytest.raises(ModsError, match="配置"):
+    with pytest.raises(ModsError, match="(?i)configur"):
         manager.apply(game, ["LooseFileLoader_Enabled"])
     (root / "re2_fw_config.txt").unlink()
-    with pytest.raises(ModsError, match="运行一次"):
+    with pytest.raises(ModsError, match="(?i)run the game once"):
         manager.apply(game, ["LooseFileLoader_Enabled"])
 
 
@@ -109,7 +109,7 @@ def test_configuration_edit_during_backup_preserves_external_settings(setup, mon
         return original(files, target)
 
     monkeypatch.setattr(GameFiles, "capture", concurrently_changed)
-    with pytest.raises(ModsError, match="外部修改"):
+    with pytest.raises(ModsError, match="(?i)changed externally|external changes"):
         manager.apply(game, ["LooseFileLoader_Enabled"])
     assert "Other_Option=NEW" in (root / "re2_fw_config.txt").read_text()
 

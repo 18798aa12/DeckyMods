@@ -1,3 +1,4 @@
+import { t } from "./i18n";
 import { useQuickAccessVisible } from "@decky/api";
 import { Focusable, PanelSection } from "@decky/ui";
 import { useEffect, useRef, useState } from "react";
@@ -33,7 +34,7 @@ function ModItem({ view, mod, busy, run, onView }: ItemProps) {
       })
       .catch(() => {
         if (active.current && revision.current === request)
-          setReadError("暂时无法读取 MOD 说明，请重试。");
+          setReadError(t("暂时无法读取 MOD 说明，请重试。"));
       })
       .finally(() => {
         if (active.current && revision.current === request) setLoading(false);
@@ -72,70 +73,62 @@ function ModItem({ view, mod, busy, run, onView }: ItemProps) {
           setConfirm(false);
         }}
       >
-        {expanded ? `收起“${mod.name}”` : `展开“${mod.name}”`}
+        {expanded ? t("收起“{0}”", mod.name) : t("展开“{0}”", mod.name)}
       </Action>
       {expanded && (
         <>
           <Note>
-            {mod.enabled ? "已启用" : "已禁用"} · {mod.files_count} 个文件
-          </Note>
-          {loading && <Note>正在检索 MOD 说明…</Note>}
-          {details?.author && <Note>作者：{details.author}</Note>}
-          {details?.version && <Note>版本：{details.version}</Note>}
+            {mod.enabled ? t("已启用") : t("已禁用")} · {mod.files_count}{t(" 个文件")}</Note>
+          {loading && <Note>{t("正在检索 MOD 说明…")}</Note>}
+          {details?.author && <Note>{t("作者：")}{details.author}</Note>}
+          {details?.version && <Note>{t("版本：")}{details.version}</Note>}
           {details?.description ? (
             <Note><div style={{ whiteSpace: "pre-wrap" }}>{details.description}</div></Note>
           ) : !loading && !readError && (
-            <Note>尚未找到此 MOD 的说明，可查看来源页面或稍后刷新。</Note>
+            <Note>{t("尚未找到此 MOD 的说明，可查看来源页面或稍后刷新。")}</Note>
           )}
           {(readError || details?.error) && (
             <Note>{readError || safeError(details?.error)}</Note>
           )}
-          <Action disabled={loading} onClick={readDetails}>
-            刷新 MOD 说明
-          </Action>
+          <Action disabled={loading} onClick={readDetails}>{t("刷新 MOD 说明")}</Action>
           <Action
             disabled={disabled}
             onClick={() => {
               void run(
-                mod.enabled ? "MOD 已禁用" : "MOD 已启用",
+                mod.enabled ? t("MOD 已禁用") : t("MOD 已启用"),
                 () => backend.setModEnabled(view.game.id, mod.id, !mod.enabled),
                 onView,
               );
             }}
           >
-            {mod.enabled ? "禁用 MOD" : "启用 MOD"}
+            {mod.enabled ? t("禁用 MOD") : t("启用 MOD")}
           </Action>
           {sourceUrl && (
             <Action
               onClick={() => {
-                void run("已打开 MOD 原始页面", async () => {
+                void run(t("已打开 MOD 原始页面"), async () => {
                   openNexus(sourceUrl);
                   return true;
                 });
               }}
-            >
-              查看 MOD 来源
-            </Action>
+            >{t("查看 MOD 来源")}</Action>
           )}
-          <Action disabled={disabled} onClick={() => setConfirm(!confirm)}>
-            卸载 MOD
-          </Action>
+          <Action disabled={disabled} onClick={() => setConfirm(!confirm)}>{t("卸载 MOD")}</Action>
           {confirm && (
             <>
-              <Note>卸载将撤销此 MOD 的部署，并恢复由它覆盖的文件备份。</Note>
+              <Note>{t("卸载将撤销此 MOD 的部署，并恢复由它覆盖的文件备份。")}</Note>
               <Action
                 disabled={disabled}
                 onClick={() => {
                   void run(
-                    "MOD 已卸载",
+                    t("MOD 已卸载"),
                     () => backend.uninstallMod(view.game.id, mod.id),
                     onView,
                   );
                 }}
-              >
-                确认卸载“{mod.name}”
+              >{t("确认卸载“")}{mod.name}”
               </Action>
-              <Action onClick={() => setConfirm(false)}>取消卸载</Action>
+              <Action onClick={() => setConfirm(false)}>{t("取消卸载")}</Action>
             </>
           )}
         </>
@@ -147,15 +140,15 @@ export function ModPanel({ view, busy, run, onView }: Omit<ItemProps, "mod">) {
   const [expanded, setExpanded] = useState(false);
   useEffect(() => { setExpanded(false); }, [view.game.id]);
   return (
-    <PanelSection title="已安装 MOD">
+    <PanelSection title={t("已安装 MOD")}>
       {view.recovery_error && <Note>{safeError(view.recovery_error)}</Note>}
       <Action onClick={() => setExpanded(!expanded)}>
-        {expanded ? "收起已安装 MOD" : `展开已安装 MOD（${view.mods.length}）`}
+        {expanded ? t("收起已安装 MOD") : t("展开已安装 MOD（{0}）", view.mods.length)}
       </Action>
       {expanded && (
         <>
           {view.mods.length === 0 && (
-            <Note>此游戏还没有由 DeckyMods 管理的 MOD。</Note>
+            <Note>{t("此游戏还没有由 DeckyMods 管理的 MOD。")}</Note>
           )}
           {view.mods.map((mod) => (
             <ModItem
@@ -169,10 +162,7 @@ export function ModPanel({ view, busy, run, onView }: Omit<ItemProps, "mod">) {
           ))}
         </>
       )}
-      <Note>
-        只管理通过 DeckyMods
-        安装的文件。启用、禁用和卸载前请退出游戏；外部修改会触发冲突检查。
-      </Note>
+      <Note>{t("只管理通过 DeckyMods 安装的文件。启用、禁用和卸载前请退出游戏；外部修改会触发冲突检查。")}</Note>
     </PanelSection>
   );
 }

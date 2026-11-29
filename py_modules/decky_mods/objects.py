@@ -9,6 +9,7 @@ from pathlib import Path
 from typing import BinaryIO
 
 from .errors import ModsError
+from .i18n import tr
 from .paths import private_directory, sync_directory
 
 
@@ -25,7 +26,7 @@ class Objects:
                 while block := stream.read(1024 * 1024):
                     size += len(block)
                     if size > 32 * 1024**3:
-                        raise ModsError("单个 MOD 文件超过大小限制")
+                        raise ModsError(tr("单个 MOD 文件超过大小限制"))
                     digest.update(block)
                     output.write(block)
                 output.flush()
@@ -44,7 +45,7 @@ class Objects:
 
     def path(self, digest: str) -> Path:
         if not isinstance(digest, str) or not re.fullmatch(r"[0-9a-f]{64}", digest):
-            raise ModsError("文件备份标识损坏")
+            raise ModsError(tr("文件备份标识损坏"))
         return self.directory / digest
 
     def verify(self, digest: str) -> Path:
@@ -53,10 +54,10 @@ class Objects:
             descriptor = os.open(path, os.O_RDONLY | os.O_NOFOLLOW)
             with os.fdopen(descriptor, "rb") as stream:
                 if not stat.S_ISREG(os.fstat(stream.fileno()).st_mode):
-                    raise ModsError("MOD 对象或备份的类型无效")
+                    raise ModsError(tr("MOD 对象或备份的类型无效"))
                 actual = hashlib.file_digest(stream, "sha256").hexdigest()
             if actual != digest:
-                raise ModsError("MOD 对象或原文件备份校验失败，已停止操作")
+                raise ModsError(tr("MOD 对象或原文件备份校验失败，已停止操作"))
             return path
         except OSError as error:
-            raise ModsError("MOD 对象或原文件备份缺失，已停止操作") from error
+            raise ModsError(tr("MOD 对象或原文件备份缺失，已停止操作")) from error

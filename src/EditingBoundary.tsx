@@ -1,3 +1,4 @@
+import { t } from "./i18n";
 import { Focusable, GamepadButton, type GamepadEvent } from "@decky/ui";
 import { useQuickAccessVisible } from "@decky/api";
 import {
@@ -156,9 +157,7 @@ export function EditingBoundary({
       }}
     >
       {confirmExit && (
-        <div role="status" aria-live="polite" style={styles.backHint}>
-          再次按 B 返回 Decky
-        </div>
+        <div role="status" aria-live="polite" style={styles.backHint}>{t("再次按 B 返回 Decky")}</div>
       )}
       {children}
     </Focusable>

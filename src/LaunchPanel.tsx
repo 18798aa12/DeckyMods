@@ -1,3 +1,4 @@
+import { t } from "./i18n";
 import { PanelSection, PanelSectionRow, ToggleField } from "@decky/ui";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Action, Note } from "./controls";
@@ -55,7 +56,7 @@ export function LaunchPanel({ view, jobs, busy, run }: Props) {
     void backend.getLaunchSetup(gameId).then((next) => {
       if (active && isCurrent(gameId, generation) && setupRevision.current === revision) setSetup(next);
     }).catch(() => {
-      if (active && isCurrent(gameId, generation) && setupRevision.current === revision) setError("无法读取启动项要求，请重新检查。");
+      if (active && isCurrent(gameId, generation) && setupRevision.current === revision) setError(t("无法读取启动项要求，请重新检查。"));
     });
     return () => { active = false; };
   }, [gameId, isCurrent, signature]);
@@ -64,7 +65,7 @@ export function LaunchPanel({ view, jobs, busy, run }: Props) {
     if (busy || blocked || pending) return;
     const id = gameId;
     const generation = currentGame.current.generation;
-    void run("启动项检查已完成", async () => {
+    void run(t("启动项检查已完成"), async () => {
       if (automatic) attempted.current = signature;
       setupRevision.current += 1;
       if (isCurrent(id, generation)) {
@@ -77,11 +78,11 @@ export function LaunchPanel({ view, jobs, busy, run }: Props) {
         if (isCurrent(id, generation)) {
           setupRevision.current += 1;
           setSetup(result.setup);
-          setMessage(result.restored ? "启动项已恢复，自动配置已关闭" : result.configured ? "启动项已检查并配置" : null);
+          setMessage(result.restored ? t("启动项已恢复，自动配置已关闭") : result.configured ? t("启动项已检查并配置") : null);
         }
         return result.configured || result.restored ? true : null;
       } catch (caught) {
-        if (isCurrent(id, generation)) setError(caught instanceof Error ? caught.message : "启动项检查失败，请重试。");
+        if (isCurrent(id, generation)) setError(caught instanceof Error ? caught.message : t("启动项检查失败，请重试。"));
         return null;
       } finally {
         if (isCurrent(id, generation)) setPending(false);
@@ -99,7 +100,7 @@ export function LaunchPanel({ view, jobs, busy, run }: Props) {
     if (busy || blocked || pending) return;
     const id = gameId;
     const generation = currentGame.current.generation;
-    void run(enabled ? "已开启自动启动项配置" : "已关闭自动启动项配置", async () => {
+    void run(enabled ? t("已开启自动启动项配置") : t("已关闭自动启动项配置"), async () => {
       setupRevision.current += 1;
       setPending(true);
       setError(null);
@@ -114,12 +115,12 @@ export function LaunchPanel({ view, jobs, busy, run }: Props) {
           const result = await synchronizeLaunchOptions(id);
           if (isCurrent(id, generation)) {
             setSetup(result.setup);
-            setMessage(result.configured ? "启动项已检查并配置" : null);
+            setMessage(result.configured ? t("启动项已检查并配置") : null);
           }
         }
         return true;
       } catch {
-        if (isCurrent(id, generation)) setError("自动配置设置未完成，请重新检查；若仍失败，请核对 Steam 启动项。");
+        if (isCurrent(id, generation)) setError(t("自动配置设置未完成，请重新检查；若仍失败，请核对 Steam 启动项。"));
         return null;
       } finally {
         if (isCurrent(id, generation)) setPending(false);
@@ -128,26 +129,26 @@ export function LaunchPanel({ view, jobs, busy, run }: Props) {
   };
 
   return (
-    <PanelSection title="MOD 启动项">
-      <Note>{setup?.reason ?? "正在识别启动项要求…"}</Note>
-      {unavailable && <Note>游戏未安装或目录暂不可用，请连接存储设备后重新扫描。</Note>}
-      {view.game.running && <Note>请先退出游戏，退出后会自动检查启动项。</Note>}
-      {view.game.updating && <Note>Steam 更新中，完成后会自动检查启动项。</Note>}
-      {view.recovery_error && <Note>先处理文件恢复问题，再配置启动项。</Note>}
+    <PanelSection title={t("MOD 启动项")}>
+      <Note>{setup?.reason ?? t("正在识别启动项要求…")}</Note>
+      {unavailable && <Note>{t("游戏未安装或目录暂不可用，请连接存储设备后重新扫描。")}</Note>}
+      {view.game.running && <Note>{t("请先退出游戏，退出后会自动检查启动项。")}</Note>}
+      {view.game.updating && <Note>{t("Steam 更新中，完成后会自动检查启动项。")}</Note>}
+      {view.recovery_error && <Note>{t("先处理文件恢复问题，再配置启动项。")}</Note>}
       {setup?.supported && (
         <>
           <PanelSectionRow>
-            <ToggleField label="自动配置已识别的启动项" checked={setup.auto_enabled} disabled={busy || blocked || pending} onChange={toggle} />
+            <ToggleField label={t("自动配置已识别的启动项")} checked={setup.auto_enabled} disabled={busy || blocked || pending} onChange={toggle} />
           </PanelSectionRow>
-          {!setup.auto_enabled && <Note>自动配置已关闭；现有启动项会保留。</Note>}
-          <Note>识别到加载器后合并必要参数，并保留插帧等原有设置。未知要求请核对 MOD 作者说明。</Note>
+          {!setup.auto_enabled && <Note>{t("自动配置已关闭；现有启动项会保留。")}</Note>}
+          <Note>{t("识别到加载器后合并必要参数，并保留插帧等原有设置。未知要求请核对 MOD 作者说明。")}</Note>
         </>
       )}
       {message && <Note>{message}</Note>}
       {error && <div role="alert" style={styles.error}>{error}</div>}
-      {pending && <Note>正在检查启动项…</Note>}
-      <Action disabled={busy || blocked || pending} onClick={() => synchronize()}>重新检查启动项</Action>
-      {setup?.backup_available && <Action disabled={busy || blocked || pending} onClick={() => synchronize(true)}>恢复首次自动配置前的启动项</Action>}
+      {pending && <Note>{t("正在检查启动项…")}</Note>}
+      <Action disabled={busy || blocked || pending} onClick={() => synchronize()}>{t("重新检查启动项")}</Action>
+      {setup?.backup_available && <Action disabled={busy || blocked || pending} onClick={() => synchronize(true)}>{t("恢复首次自动配置前的启动项")}</Action>}
     </PanelSection>
   );
 }

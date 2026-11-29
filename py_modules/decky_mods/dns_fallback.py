@@ -13,6 +13,7 @@ import socket
 from urllib.parse import urlencode
 
 from .errors import ModsError
+from .i18n import tr
 from .tls import trusted_context
 
 _MAX_RESPONSE = 64 * 1024
@@ -100,7 +101,7 @@ def _addresses(body: bytes, host: str) -> list[tuple]:
             raise ValueError("CNAME cycle")
         allowed.add(current)
     if not candidates:
-        raise ModsError("安全 DNS 未返回可用的公网 IPv4 地址，请检查代理或网络")
+        raise ModsError(tr("安全 DNS 未返回可用的公网 IPv4 地址，请检查代理或网络"))
     if any(owner not in allowed for owner, _ in candidates):
         raise ValueError("Unrelated IPv4 answer")
     addresses = list(dict.fromkeys(address for _, address in candidates))
@@ -115,7 +116,7 @@ def resolve_public(host: str) -> list[tuple]:
     try:
         hostname = _host(host)
     except ValueError:
-        raise ModsError("安全 DNS 仅允许查询官方 Nexus 与插件 GitHub 下载域名") from None
+        raise ModsError(tr("安全 DNS 仅允许查询官方 Nexus 与插件 GitHub 下载域名")) from None
     connection: http.client.HTTPSConnection | None = None
     response: http.client.HTTPResponse | None = None
     try:
@@ -127,7 +128,7 @@ def resolve_public(host: str) -> list[tuple]:
         )
         response = connection.getresponse()
         if response.status != 200:
-            raise ModsError("安全 DNS 暂不可用，请检查代理或网络后重试")
+            raise ModsError(tr("安全 DNS 暂不可用，请检查代理或网络后重试"))
         if response.getheader("Content-Encoding", "identity") != "identity":
             raise ValueError("Unexpected compressed DNS response")
         length = response.getheader("Content-Length")
@@ -144,7 +145,7 @@ def resolve_public(host: str) -> list[tuple]:
             raise ValueError("Invalid DNS response body")
         return _addresses(body, hostname)
     except (OSError, http.client.HTTPException, ValueError, TypeError):
-        raise ModsError("无法安全解析公网地址，请检查代理或网络后重试") from None
+        raise ModsError(tr("无法安全解析公网地址，请检查代理或网络后重试")) from None
     finally:
         if response is not None:
             response.close()

@@ -9,6 +9,7 @@ from concurrent.futures import Future, ThreadPoolExecutor, wait
 from pathlib import Path
 
 from .errors import ModsError
+from .i18n import tr
 from .paths import atomic_write, private_directory
 
 PUBLIC_FIELDS = (
@@ -50,11 +51,11 @@ class Jobs:
                         row = {
                             **row,
                             "phase": "failed",
-                            "error": "上次任务被中断，原文件与备份保留；请重试",
+                            "error": tr("上次任务被中断，原文件与备份保留；请重试"),
                         }
                     self.rows[row["id"]] = row
         except (OSError, ValueError) as error:
-            raise ModsError("下载任务记录无法读取，请保留私有设置目录后检查磁盘") from error
+            raise ModsError(tr("下载任务记录无法读取，请保留私有设置目录后检查磁盘")) from error
 
     @staticmethod
     def public(row: dict) -> dict:
@@ -74,7 +75,7 @@ class Jobs:
                 )
                 >= 16
             ):
-                raise ModsError("任务队列已满，请先完成或取消已有任务")
+                raise ModsError(tr("任务队列已满，请先完成或取消已有任务"))
             if len(self.rows) >= 100:
                 removable = [
                     key
@@ -104,7 +105,7 @@ class Jobs:
     def get(self, ident: str) -> dict:
         with self.lock:
             if not isinstance(ident, str) or ident not in self.rows:
-                raise ModsError("任务不存在，请刷新列表")
+                raise ModsError(tr("任务不存在，请刷新列表"))
             return dict(self.rows[ident])
 
     def list(self) -> list[dict]:
@@ -131,14 +132,14 @@ class Jobs:
     ) -> dict:
         with self.lock:
             if self.closed:
-                raise ModsError("插件正在关闭，请重新打开后重试")
+                raise ModsError(tr("插件正在关闭，请重新打开后重试"))
             previous = self.futures.get(ident)
             if transition:
                 if self.get(ident)["phase"] != transition[0]:
-                    raise ModsError("任务状态已变化，请刷新后重试")
+                    raise ModsError(tr("任务状态已变化，请刷新后重试"))
                 self.update(ident, phase=transition[1])
             elif previous and not previous.done():
-                raise ModsError("该任务仍在处理，请稍候")
+                raise ModsError(tr("该任务仍在处理，请稍候"))
             cancel = self.events.setdefault(ident, threading.Event())
 
             def run() -> None:
@@ -148,7 +149,7 @@ class Jobs:
                     if previous:
                         previous.result()
                     if cancel.is_set():
-                        raise ModsError("任务已取消")
+                        raise ModsError(tr("任务已取消"))
                     operation(cancel)
                 except ModsError as error:
                     self.update(
@@ -158,7 +159,7 @@ class Jobs:
                     self.update(
                         ident,
                         phase="failed",
-                        error="任务失败，原游戏文件和已保存备份保留；请检查磁盘后重试",
+                        error=tr("任务失败，原游戏文件和已保存备份保留；请检查磁盘后重试"),
                     )
 
             self.futures[ident] = self.pool.submit(run)
@@ -168,7 +169,7 @@ class Jobs:
         with self.lock:
             row = self.get(ident)
             if row["phase"] in {"installing", "complete"}:
-                raise ModsError("安装已开始或任务已完成，请等待并在 MOD 列表管理")
+                raise ModsError(tr("安装已开始或任务已完成，请等待并在 MOD 列表管理"))
             self.events.setdefault(ident, threading.Event()).set()
             return self.update(ident, phase="cancelled", error=None, browser_url=None)
 

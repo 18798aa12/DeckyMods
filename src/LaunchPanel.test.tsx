@@ -70,7 +70,7 @@ describe("automatic Steam launch setup", () => {
     expect(mocks.getLaunchSetup).toHaveBeenCalledTimes(2);
     expect(mocks.write).not.toHaveBeenCalled();
     if (identity.installed === false) {
-      expect((screen.getByRole("button", { name: "重新检查启动项" }) as HTMLButtonElement).disabled).toBe(true);
+      expect((screen.getByRole("button", { name: "Recheck launch options" }) as HTMLButtonElement).disabled).toBe(true);
     }
   });
   it("does not reserve the shared action guard for unrecognized requirements", async () => {
@@ -92,12 +92,12 @@ describe("automatic Steam launch setup", () => {
     expect(mocks.write).not.toHaveBeenCalled();
     mocks.getLaunchSetup.mockResolvedValue(setup);
     rendered.rerender(panel({ ...view, mods: [{ id: "loader", name: "REFramework", enabled: true, installed_at: "now", files_count: 1, nexus_mod_id: null, nexus_file_id: null, source_url: null }] }));
-    await screen.findByText("启动项已检查并配置");
+    await screen.findByText("Launch options checked and configured");
     expect(mocks.write).toHaveBeenCalledTimes(1);
   });
   it("merges recognized requirements on selection and confirms readback", async () => {
     render(panel());
-    expect(await screen.findByText("启动项已检查并配置" )).toBeTruthy();
+    expect(await screen.findByText("Launch options checked and configured" )).toBeTruthy();
     expect(mocks.prepareLaunchOptions).toHaveBeenCalledWith("re7", change.before, false);
     expect(mocks.write).toHaveBeenCalledWith("418370", change.before, change.after);
     expect(mocks.finishLaunchOptions).toHaveBeenCalledWith("re7", "change1", change.after);
@@ -121,11 +121,11 @@ describe("automatic Steam launch setup", () => {
     const rendered = render(panel(view, [], true));
     expect(mocks.write).not.toHaveBeenCalled();
     rendered.rerender(panel(view));
-    await screen.findByText("启动项已检查并配置");
+    await screen.findByText("Launch options checked and configured");
   });
   it("does not repeat on polling identities, but syncs a newly enabled MOD", async () => {
     const rendered = render(panel());
-    await screen.findByText("启动项已检查并配置");
+    await screen.findByText("Launch options checked and configured");
     rendered.rerender(panel({ ...view, game: { ...view.game }, mods: [] }));
     await act(async () => {});
     expect(mocks.write).toHaveBeenCalledTimes(1);
@@ -135,7 +135,7 @@ describe("automatic Steam launch setup", () => {
   it("checks again for a completed selected-game install, not unrelated jobs", async () => {
     const job: Job = { id: "j1", game_id: "other", name: "Other", phase: "complete", bytes_done: 1, bytes_total: 1, error: null, plan_id: null, browser_url: null };
     const rendered = render(panel());
-    await screen.findByText("启动项已检查并配置");
+    await screen.findByText("Launch options checked and configured");
     rendered.rerender(panel(view, [job]));
     await act(async () => {});
     expect(mocks.write).toHaveBeenCalledTimes(1);
@@ -145,74 +145,74 @@ describe("automatic Steam launch setup", () => {
   it("makes native errors actionable, hides raw commands, retries only explicitly", async () => {
     mocks.write.mockRejectedValueOnce(new Error('PRIVATE token=secret WINEDLLOVERRIDES="bad"'));
     const rendered = render(panel());
-    expect((await screen.findByRole("alert")).textContent).toContain("Steam 启动项写入未确认");
+    expect((await screen.findByRole("alert")).textContent).toContain("Steam has not confirmed the launch-option write");
     expect(document.body.textContent).not.toContain("PRIVATE");
     expect(document.body.textContent).not.toContain("secret");
     rendered.rerender(panel({ ...view }));
     await act(async () => {});
     expect(mocks.write).toHaveBeenCalledTimes(1);
-    fireEvent.click(screen.getByRole("button", { name: "重新检查启动项" }));
-    await screen.findByText("启动项已检查并配置");
+    fireEvent.click(screen.getByRole("button", { name: "Recheck launch options" }));
+    await screen.findByText("Launch options checked and configured");
     expect(mocks.write).toHaveBeenCalledTimes(2);
   });
   it("surfaces backend preparation failures without marking configured", async () => {
     mocks.prepareLaunchOptions.mockRejectedValueOnce(new Error("PRIVATE command"));
     render(panel());
-    expect((await screen.findByRole("alert")).textContent).toContain("无法安全合并启动项");
+    expect((await screen.findByRole("alert")).textContent).toContain("Launch options cannot be merged safely");
     expect(mocks.write).not.toHaveBeenCalled();
-    expect(screen.queryByText("启动项已检查并配置")).toBeNull();
+    expect(screen.queryByText("Launch options checked and configured")).toBeNull();
   });
   it("tells users to open the Steam details page when the native read is unavailable", async () => {
     mocks.read.mockRejectedValueOnce(new Error("PRIVATE command"));
     render(panel());
-    expect((await screen.findByRole("alert")).textContent).toContain("Steam 打开该游戏详情页");
+    expect((await screen.findByRole("alert")).textContent).toContain("Open this game's details page in Steam");
     expect(mocks.prepareLaunchOptions).not.toHaveBeenCalled();
   });
   it("marks configured only after the backend confirms the observed command", async () => {
     mocks.finishLaunchOptions.mockRejectedValueOnce(new Error("PRIVATE saved command"));
     render(panel());
-    expect((await screen.findByRole("alert")).textContent).toContain("启动项已提交，但记录确认失败");
-    expect(screen.queryByText("启动项已检查并配置")).toBeNull();
+    expect((await screen.findByRole("alert")).textContent).toContain("Launch options were submitted, but confirmation could not be recorded");
+    expect(screen.queryByText("Launch options checked and configured")).toBeNull();
   });
   it("can turn auto off without removing existing user launch settings", async () => {
     render(panel());
-    await screen.findByText("启动项已检查并配置");
-    fireEvent.click(screen.getByLabelText("自动配置已识别的启动项"));
+    await screen.findByText("Launch options checked and configured");
+    fireEvent.click(screen.getByLabelText("Automatically configure recognized launch options"));
     await waitFor(() => expect(mocks.setLaunchAuto).toHaveBeenCalledWith("re7", false));
-    await screen.findByText("自动配置已关闭；现有启动项会保留。");
+    await screen.findByText("Automatic configuration is off. Existing launch options will be kept.");
     expect(mocks.write).toHaveBeenCalledTimes(1);
   });
   it("checks requirements immediately when automatic configuration is enabled", async () => {
     mocks.getLaunchSetup.mockResolvedValue({ ...setup, auto_enabled: false });
     render(panel());
-    await screen.findByText("自动配置已关闭；现有启动项会保留。");
+    await screen.findByText("Automatic configuration is off. Existing launch options will be kept.");
     expect(mocks.write).not.toHaveBeenCalled();
     mocks.getLaunchSetup.mockResolvedValue(setup);
-    fireEvent.click(screen.getByLabelText("自动配置已识别的启动项"));
-    await screen.findByText("启动项已检查并配置");
+    fireEvent.click(screen.getByLabelText("Automatically configure recognized launch options"));
+    await screen.findByText("Launch options checked and configured");
     expect(mocks.setLaunchAuto).toHaveBeenCalledWith("re7", true);
     expect(mocks.write).toHaveBeenCalledTimes(1);
   });
   it("lets users restore the backed-up command and disables auto", async () => {
     mocks.finishLaunchOptions.mockResolvedValueOnce({ ...setup, backup_available: true }).mockResolvedValueOnce({ ...setup, auto_enabled: false, backup_available: false });
     render(panel());
-    await screen.findByText("启动项已检查并配置");
-    fireEvent.click(screen.getByRole("button", { name: "恢复首次自动配置前的启动项" }));
-    await screen.findByText("启动项已恢复，自动配置已关闭");
+    await screen.findByText("Launch options checked and configured");
+    fireEvent.click(screen.getByRole("button", { name: "Restore launch options from before automatic configuration" }));
+    await screen.findByText("Launch options restored; automatic configuration disabled");
     expect(mocks.prepareLaunchOptions).toHaveBeenLastCalledWith("re7", change.before, true);
   });
   it("explains a refused restore without exposing private launch settings", async () => {
     render(panel());
-    await screen.findByText("启动项已检查并配置");
+    await screen.findByText("Launch options checked and configured");
     mocks.prepareLaunchOptions.mockRejectedValueOnce(new Error("PRIVATE external options"));
-    fireEvent.click(screen.getByRole("button", { name: "恢复首次自动配置前的启动项" }));
-    expect((await screen.findByRole("alert")).textContent).toContain("无法安全恢复启动项");
+    fireEvent.click(screen.getByRole("button", { name: "Restore launch options from before automatic configuration" }));
+    expect((await screen.findByRole("alert")).textContent).toContain("Launch options cannot be restored safely");
     expect(document.body.textContent).not.toContain("PRIVATE");
     expect(mocks.write).toHaveBeenCalledTimes(1);
   });
   it("deduplicates StrictMode mount effects", async () => {
     render(<StrictMode>{panel()}</StrictMode>);
-    await screen.findByText("启动项已检查并配置");
+    await screen.findByText("Launch options checked and configured");
     expect(mocks.write).toHaveBeenCalledTimes(1);
   });
   it("waits for identified requirements before acquiring the action guard", async () => {
@@ -222,8 +222,8 @@ describe("automatic Steam launch setup", () => {
     await act(async () => {});
     expect(mocks.write).not.toHaveBeenCalled();
     initial.resolve(setup);
-    await screen.findByText("启动项已检查并配置");
-    expect(screen.getByRole("button", { name: "恢复首次自动配置前的启动项" })).toBeTruthy();
+    await screen.findByText("Launch options checked and configured");
+    expect(screen.getByRole("button", { name: "Restore launch options from before automatic configuration" })).toBeTruthy();
   });
   it.each(["game", "installation"])("ignores completion after changing %s", async (context) => {
     const pending = deferred<string>();
@@ -235,7 +235,7 @@ describe("automatic Steam launch setup", () => {
       id: context === "game" ? "other" : view.game.id, path: "/games/new-install", app_id: "2" } }));
     await act(async () => { pending.resolve(change.after); });
     expect(await screen.findByText("此游戏请手动核对")).toBeTruthy();
-    expect(screen.queryByText("启动项已检查并配置")).toBeNull();
+    expect(screen.queryByText("Launch options checked and configured")).toBeNull();
   });
 });
 
@@ -260,7 +260,7 @@ describe("serialized launch flow", () => {
     expect(mocks.finishLaunchOptions).not.toHaveBeenCalled();
   });
   it("returns a newly detected external-edit warning after a no-op check", async () => {
-    const warning = { ...setup, reason: "检测到后续更改，已保留设置，禁止恢复旧备份。" };
+    const warning = { ...setup, reason: "检测到后续更改，已保留设置，禁止恢复旧备份." };
     mocks.getLaunchSetup.mockResolvedValueOnce(setup).mockResolvedValueOnce(warning);
     mocks.prepareLaunchOptions.mockResolvedValue({ ...change, changed: false, after: change.before });
     const result = await synchronizeLaunchOptions("re7");

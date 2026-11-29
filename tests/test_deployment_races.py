@@ -44,7 +44,7 @@ def test_change_after_initial_baseline_capture_is_not_implicit_overwrite_consent
         return result
 
     monkeypatch.setattr(GameFiles, "capture", capture_then_external_change)
-    with pytest.raises(ModsError, match="修改|冲突|恢复|失败"):
+    with pytest.raises(ModsError, match="(?i)chang|modif|conflict|recover|restor|fail"):
         engine.install(game, prepared["id"], allow_conflicts=True)
     assert injected
     assert target.read_bytes() == b"external after baseline capture"
@@ -71,7 +71,7 @@ def test_change_after_managed_file_check_is_not_retrusted(
         return result
 
     monkeypatch.setattr(GameFiles, "hash", hash_then_external_change)
-    with pytest.raises(ModsError, match="修改|冲突|恢复|失败"):
+    with pytest.raises(ModsError, match="(?i)chang|modif|conflict|recover|restor|fail"):
         if action == "install":
             engine.install(game, second_plan["id"], allow_conflicts=True)
         elif action == "disable":

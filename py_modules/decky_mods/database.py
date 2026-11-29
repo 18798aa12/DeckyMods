@@ -7,6 +7,7 @@ from contextlib import contextmanager
 from pathlib import Path
 
 from .errors import ModsError
+from .i18n import tr
 from .paths import private_directory
 
 
@@ -15,7 +16,7 @@ class Database:
         private_directory(directory)
         self.path = directory / "state.sqlite3"
         if self.path.is_symlink():
-            raise ModsError("状态库不能是符号链接")
+            raise ModsError(tr("状态库不能是符号链接"))
         with self.connection() as connection:
             connection.executescript("""
                 CREATE TABLE IF NOT EXISTS games(id TEXT PRIMARY KEY, data TEXT NOT NULL);
@@ -37,7 +38,7 @@ class Database:
             finally:
                 connection.close()
         except (sqlite3.DatabaseError, ValueError) as error:
-            raise ModsError("状态库无法安全读取，请保留设置目录并检查磁盘") from error
+            raise ModsError(tr("状态库无法安全读取，请保留设置目录并检查磁盘")) from error
 
     def game(self, game_id: str) -> dict | None:
         with self.connection() as connection:
@@ -53,13 +54,13 @@ class Database:
                 (limit + 1,),
             ).fetchall()
             if len(rows) > limit:
-                raise ModsError("游戏身份记录数量过多，请保留 MOD 备份后检查状态库")
+                raise ModsError(tr("游戏身份记录数量过多，请保留 MOD 备份后检查状态库"))
             references = [row[0] for row in rows]
             references += self._plan_game_ids(connection, limit)
         if any(not isinstance(ident, str) for ident in references):
-            raise ModsError("游戏身份引用无效，请保留安装预览和 MOD 记录后检查状态库")
+            raise ModsError(tr("游戏身份引用无效，请保留安装预览和 MOD 记录后检查状态库"))
         if len(set(references)) > limit:
-            raise ModsError("游戏身份记录数量过多，请保留 MOD 备份后检查状态库")
+            raise ModsError(tr("游戏身份记录数量过多，请保留 MOD 备份后检查状态库"))
         return set(references)
 
     @staticmethod
@@ -85,14 +86,14 @@ class Database:
         for index, (size, value) in enumerate(rows):
             budget -= size
             if index >= limit or size > maximum or budget < 0:
-                raise ModsError("安装预览记录过多或太大，请保留 MOD 备份后检查状态库")
+                raise ModsError(tr("安装预览记录过多或太大，请保留 MOD 备份后检查状态库"))
             if not native:
                 raw = connection.execute("SELECT data FROM plans WHERE id=?", (value,)).fetchone()
                 try:
                     plan = json.loads(raw[0])
                     value = plan["game_id"]
                 except (ValueError, TypeError, KeyError, RecursionError):
-                    raise ModsError("安装预览身份记录无效，请保留状态库后检查") from None
+                    raise ModsError(tr("安装预览身份记录无效，请保留状态库后检查")) from None
             result.append(value)
         return result
 
@@ -100,7 +101,7 @@ class Database:
         with self.connection() as connection:
             row = connection.execute("SELECT data FROM plans WHERE id=?", (plan_id,)).fetchone()
         if row is None:
-            raise ModsError("安装预览已失效，请重新导入压缩包")
+            raise ModsError(tr("安装预览已失效，请重新导入压缩包"))
         return json.loads(row[0])
 
     def save_plan(self, plan: dict) -> None:
@@ -145,7 +146,7 @@ class Database:
         with self.connection() as connection:
             connection.execute(
                 "UPDATE transactions SET phase='recovery',error=? WHERE id=?",
-                ("文件被外部修改或存储设备不可用，恢复尚未完成", operation["id"]),
+                (tr("文件被外部修改或存储设备不可用，恢复尚未完成"), operation["id"]),
             )
 
     def rewrite(self, operation: dict) -> None:

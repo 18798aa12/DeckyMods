@@ -163,7 +163,7 @@ def test_launch_options_do_not_write_during_unresolved_file_recovery(service):
     instance.discovery.game = {**game, "adapter": "reframework"}
     (Path(game["path"]) / "dinput8.dll").write_bytes(b"loader")
     instance.recovery_errors = {game["id"]: "恢复失败"}
-    with pytest.raises(ModsError, match="恢复"):
+    with pytest.raises(ModsError, match="(?i)recover|restor"):
         instance.prepare_launch_options(game["id"], "")
 
 
@@ -192,7 +192,7 @@ def test_resident_resource_install_prepares_settings_without_managing_them_as_mo
     instance.install_plan(plan["id"], False)
     assert wait_job(instance, task["id"])["phase"] == "complete"
     assert instance.get_resident_status(current["id"])["loose_enabled"]
-    with pytest.raises(ModsError, match="禁用"):
+    with pytest.raises(ModsError, match="(?i)disable"):
         instance.restore_resident_settings(current["id"])
     mod = instance.get_game(current["id"])["mods"][0]
     # REFramework may rewrite other global preferences during a later game session.
@@ -338,14 +338,14 @@ def test_generic_root_requires_explicit_mode_and_preserves_original_files(servic
 @pytest.mark.parametrize("mode", [True, None, "root", "../game"])
 def test_reject_invalid_install_mode_before_creating_jobs(service, mode):
     instance, game, _ = service
-    with pytest.raises(ModsError, match="安装模式"):
+    with pytest.raises(ModsError, match="(?i)installation mode"):
         instance.begin_download(game["id"], 1, 2, mode)
     assert instance.get_jobs() == []
 
 
 def test_generic_root_mode_cannot_bypass_reviewed_adapter(service):
     instance, game, _ = service
-    with pytest.raises(ModsError, match="已适配"):
+    with pytest.raises(ModsError, match="(?i)with a mapping"):
         instance.begin_download(game["id"], 1, 2, "game_root")
 
 
@@ -362,7 +362,7 @@ def test_browser_handoff_keeps_explicit_root_mode(service):
 
 def test_missing_installed_mod_details_rejected(service):
     instance, game, _ = service
-    with pytest.raises(ModsError, match="MOD"):
+    with pytest.raises(ModsError, match="(?i)mod"):
         instance.get_mod_details(game["id"], "unknown")
 
 
@@ -380,11 +380,11 @@ def test_manual_game_root_cannot_move_existing_mods_or_pending_jobs(service):
     task = wait_job(
         instance, instance.import_archive(game["id"], str(source), "Manual", "game_root")["id"]
     )
-    with pytest.raises(ModsError, match="任务"):
+    with pytest.raises(ModsError, match="(?i)task"):
         instance.set_game_root(game["id"], "auto", "")
     instance.install_plan(task["plan_id"], False)
     assert wait_job(instance, task["id"])["phase"] == "complete"
-    with pytest.raises(ModsError, match="MOD"):
+    with pytest.raises(ModsError, match="(?i)mod"):
         instance.set_game_root(game["id"], "auto", "")
     assert (manual / "mod.ini").exists()
     mod = instance.get_game(game["id"])["mods"][0]
@@ -396,12 +396,12 @@ def test_manual_game_root_cannot_move_existing_mods_or_pending_jobs(service):
 def test_root_nxm_requires_matching_explicit_game_and_rejects_reinterpreting_jobs(service):
     instance, game, _ = service
     instance.discovery.game = {**game, "adapter": "catalog", "support": "catalog"}
-    with pytest.raises(ModsError, match="选择游戏"):
+    with pytest.raises(ModsError, match="(?i)select a game"):
         instance.accept_nxm("nxm://valid", "game_root")
     instance.discovery.game = {**instance.discovery.game, "nexus_domain": "other"}
-    with pytest.raises(ModsError, match="不同"):
+    with pytest.raises(ModsError, match="(?i)another game|different"):
         instance.accept_nxm("nxm://valid", "game_root", game["id"])
     instance.discovery.game = {**instance.discovery.game, "nexus_domain": "stellarblade"}
     instance.begin_download(game["id"], 1, 2)
-    with pytest.raises(ModsError, match="模式不同"):
+    with pytest.raises(ModsError, match="(?i)different installation mode"):
         instance.accept_nxm("nxm://valid", "game_root", game["id"])

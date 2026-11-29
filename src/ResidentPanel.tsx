@@ -1,3 +1,4 @@
+import { t } from "./i18n";
 import { PanelSection } from "@decky/ui";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Action, Note } from "./controls";
@@ -51,7 +52,7 @@ function ResidentDetails({ view, busy, run }: Props) {
       if (alive.current && revision === request.current) setStatus(next);
     } catch (caught) {
       if (alive.current && revision === request.current) {
-        setError(`无法读取生化危机状态：${safeError(caught)}`);
+        setError(t("无法读取生化危机状态：{0}", safeError(caught)));
       }
     } finally {
       if (alive.current && revision === request.current) setLoading(false);
@@ -69,7 +70,7 @@ function ResidentDetails({ view, busy, run }: Props) {
     setPending(true);
     setMessage(null);
     setError(null);
-    const label = restore ? "资源 MOD 配置已恢复" : "资源 MOD 设置已检查并配置";
+    const label = restore ? t("资源 MOD 配置已恢复") : t("资源 MOD 设置已检查并配置");
     void run(label, async () => {
       try {
         const next = restore
@@ -81,7 +82,7 @@ function ResidentDetails({ view, busy, run }: Props) {
         }
         return next;
       } catch (caught) {
-        if (alive.current) setError(`资源 MOD 配置未完成：${safeError(caught)}`);
+        if (alive.current) setError(t("资源 MOD 配置未完成：{0}", safeError(caught)));
         return null;
       }
     }).finally(() => {
@@ -93,32 +94,32 @@ function ResidentDetails({ view, busy, run }: Props) {
   const modern = view.game.adapter === "reframework" || status?.family === "re_engine";
   const disabled = busy || blocked || loading || pending;
   return (
-    <PanelSection title="生化危机 MOD 状态">
-      <Note>{modern ? "RE Engine · REFramework" : "旧引擎资源替换"} · Build ID：{status?.build_id ?? view.game.build_id ?? "未知"}</Note>
-      {loading && <Note>正在读取生化危机状态…</Note>}
+    <PanelSection title={t("生化危机 MOD 状态")}>
+      <Note>{modern ? "RE Engine · REFramework" : t("旧引擎资源替换")}{t(" · Build ID：")}{status?.build_id ?? view.game.build_id ?? t("未知")}</Note>
+      {loading && <Note>{t("正在读取生化危机状态…")}</Note>}
       {status && modern && (
         <>
-          <Note>REFramework 加载器：{status.loader_present ? "已发现文件" : "未发现文件"}。发现加载器文件不代表加载成功。</Note>
+          <Note>{t("REFramework 加载器：")}{status.loader_present ? t("已发现文件") : t("未发现文件")}{t("。发现加载器文件不代表加载成功。")}</Note>
           {status.runtime_evidence ? (
-            <Note>上次运行日志：TDB {status.runtime_tdb ?? "未知"} · {status.renderer ?? "渲染器未知"} · {status.script_count} 个脚本{status.last_run_at ? ` · ${status.last_run_at}` : ""}</Note>
-          ) : <Note>尚无可核对的上次运行日志；请使用匹配版本的 REFramework 启动游戏一次。</Note>}
-          <Note>日志仅说明上次加载情况，不保证所有 MOD 与当前游戏版本兼容。</Note>
-          <Note>资源配置：{!status.config_exists ? "尚未生成" : status.config_valid ? "可读取" : "需人工检查"} · 松散资源：{status.loose_enabled ? "已开启" : "未开启"}{gameId === "residentevilrequiem" ? ` · PAK 目录：${status.pak_directory_enabled ? "已开启" : "未开启"}` : ""}</Note>
+            <Note>{t("上次运行日志：TDB ")}{status.runtime_tdb ?? t("未知")} · {status.renderer ?? t("渲染器未知")} · {status.script_count}{t(" 个脚本")}{status.last_run_at ? ` · ${status.last_run_at}` : ""}</Note>
+          ) : <Note>{t("尚无可核对的上次运行日志；请使用匹配版本的 REFramework 启动游戏一次。")}</Note>}
+          <Note>{t("日志仅说明上次加载情况，不保证所有 MOD 与当前游戏版本兼容。")}</Note>
+          <Note>{t("资源配置：")}{!status.config_exists ? t("尚未生成") : status.config_valid ? t("可读取") : t("需人工检查")}{t(" · 松散资源：")}{status.loose_enabled ? t("已开启") : t("未开启")}{gameId === "residentevilrequiem" ? t(" · PAK 目录：{0}", status.pak_directory_enabled ? t("已开启") : t("未开启")) : ""}</Note>
         </>
       )}
-      {status && !modern && <Note>资源替换无需额外启动项；DLL、脚本、归档解包和其他前置仍按作者说明检查。</Note>}
+      {status && !modern && <Note>{t("资源替换无需额外启动项；DLL、脚本、归档解包和其他前置仍按作者说明检查。")}</Note>}
       {status?.warnings.map((warning, index) => <Note key={`${index}:${warning}`}>{safeError(warning)}</Note>)}
-      {view.game.running && <Note>请完全退出游戏后再修改资源加载配置。</Note>}
-      {view.game.updating && <Note>Steam 更新或验证完成后才能修改配置。</Note>}
-      {view.recovery_error && <Note>请先处理 MOD 文件恢复问题。</Note>}
+      {view.game.running && <Note>{t("请完全退出游戏后再修改资源加载配置。")}</Note>}
+      {view.game.updating && <Note>{t("Steam 更新或验证完成后才能修改配置。")}</Note>}
+      {view.recovery_error && <Note>{t("请先处理 MOD 文件恢复问题。")}</Note>}
       {message && <Note>{message}</Note>}
       {error && <div role="alert" style={styles.error}>{error}</div>}
-      {pending && <Note>正在更新资源加载配置…</Note>}
-      <Action disabled={busy || loading || pending} onClick={() => { void refresh(); }}>刷新生化危机状态</Action>
+      {pending && <Note>{t("正在更新资源加载配置…")}</Note>}
+      <Action disabled={busy || loading || pending} onClick={() => { void refresh(); }}>{t("刷新生化危机状态")}</Action>
       {status?.supported && modern && (
         <>
-          <Action disabled={disabled || !status.loader_present} onClick={() => configure()}>配置资源 MOD 加载</Action>
-          {status.config_backup_available && <Action disabled={disabled} onClick={() => configure(true)}>恢复资源 MOD 配置备份</Action>}
+          <Action disabled={disabled || !status.loader_present} onClick={() => configure()}>{t("配置资源 MOD 加载")}</Action>
+          {status.config_backup_available && <Action disabled={disabled} onClick={() => configure(true)}>{t("恢复资源 MOD 配置备份")}</Action>}
         </>
       )}
     </PanelSection>

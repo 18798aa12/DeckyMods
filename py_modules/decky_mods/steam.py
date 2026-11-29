@@ -9,6 +9,7 @@ import sys
 from pathlib import Path
 
 from .errors import ModsError
+from .i18n import tr
 from .steam_library import (
     MAX_LIBRARIES,
     InstallationRoots,
@@ -138,7 +139,7 @@ class SteamDiscovery:
                                 raise ValueError("too many Steam libraries")
                             libraries.add(resolved)
             except (OSError, UnicodeError, ValueError):
-                issues.append("部分 Steam 游戏库清单无法读取，请检查 Steam 存储设置")
+                issues.append(tr("部分 Steam 游戏库清单无法读取，请检查 Steam 存储设置"))
         return sorted(libraries, key=str), issues
 
     @staticmethod
@@ -214,7 +215,7 @@ class SteamDiscovery:
                             found = candidate
                             break
                     except (OSError, UnicodeError, ValueError):
-                        issues.append(f"{original['name']} 的 Steam 安装清单或目录无效")
+                        issues.append(tr("{v0} 的 Steam 安装清单或目录无效", v0=original["name"]))
                 if found:
                     break
             base = {
@@ -232,10 +233,10 @@ class SteamDiscovery:
                         base = {**base, **found, "name": original["name"], "installed": True}
                     else:
                         issues.append(
-                            "部分 Steam 游戏安装目录与其他游戏重叠，已跳过以保护 MOD 记录"
+                            tr("部分 Steam 游戏安装目录与其他游戏重叠，已跳过以保护 MOD 记录")
                         )
                 except OSError:
-                    issues.append("部分 Steam 游戏目录已变化，请刷新游戏库后重试")
+                    issues.append(tr("部分 Steam 游戏目录已变化，请刷新游戏库后重试"))
             result.append(base)
         known = {app_id for game in self.catalog for app_id in game["steam_app_ids"]}
         manifests, scan_issues = manifest_candidates(libraries)
@@ -248,7 +249,9 @@ class SteamDiscovery:
                 if found is None or is_runtime_tool(app_id, found["name"]):
                     continue
                 if not roots.register(Path(found["path"]), exclusive=True):
-                    issues.append("部分 Steam 游戏安装目录与其他游戏重叠，已跳过以保护 MOD 记录")
+                    issues.append(
+                        tr("部分 Steam 游戏安装目录与其他游戏重叠，已跳过以保护 MOD 记录")
+                    )
                     continue
                 result.append(
                     {
@@ -259,11 +262,11 @@ class SteamDiscovery:
                 )
                 known.add(app_id)
             except (OSError, UnicodeError, ValueError):
-                issues.append("部分 Steam 游戏安装清单或目录无效，已跳过")
+                issues.append(tr("部分 Steam 游戏安装清单或目录无效，已跳过"))
         candidates = {game["app_id"]: Path(game["path"]) for game in result if game["installed"]}
         running, uncertain = _running_apps(candidates)
         if uncertain:
-            issues.append("无法完整检查部分游戏进程；这些游戏暂时阻止安装以保护文件")
+            issues.append(tr("无法完整检查部分游戏进程；这些游戏暂时阻止安装以保护文件"))
         result = [
             {
                 **game,
@@ -279,7 +282,7 @@ class SteamDiscovery:
     def discover_app(self, app_id: str) -> dict | None:
         """Validate exactly one pinned AppID when a reviewed row selects another variant."""
         if not valid_app_id(app_id):
-            raise ModsError("Steam 游戏身份无效")
+            raise ModsError(tr("Steam 游戏身份无效"))
         libraries, issues = self._libraries()
         for library in libraries:
             try:
@@ -292,7 +295,7 @@ class SteamDiscovery:
                     "running": found["running"] or app_id in running or app_id in uncertain,
                 }
             except (OSError, UnicodeError, ValueError):
-                issues.append("部分游戏的 Steam 安装清单或目录无效，已保留原身份记录")
+                issues.append(tr("部分游戏的 Steam 安装清单或目录无效，已保留原身份记录"))
         self.issues = tuple(dict.fromkeys([*self.issues, *issues]))
         return None
 
@@ -314,10 +317,10 @@ class SteamDiscovery:
             or not _APP_ID.fullmatch(game_id)
             and not re.fullmatch(r"[a-z0-9][a-z0-9-]{0,79}", game_id)
         ):
-            raise ModsError("请选择有效的游戏")
+            raise ModsError(tr("请选择有效的游戏"))
         found = self.resolve_optional(game_id)
         if found is None:
-            raise ModsError("未找到可验证的游戏安装目录，请先安装游戏并检查 Steam 存储设置")
+            raise ModsError(tr("未找到可验证的游戏安装目录，请先安装游戏并检查 Steam 存储设置"))
         if found.get("updating"):
-            raise ModsError("Steam 正在更新或验证游戏，请等待完成后重试")
+            raise ModsError(tr("Steam 正在更新或验证游戏，请等待完成后重试"))
         return found

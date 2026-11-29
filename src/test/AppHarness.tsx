@@ -1,10 +1,12 @@
 import { act, cleanup, fireEvent, screen } from "@testing-library/react";
 import { afterEach, beforeEach, vi } from "vitest";
 import { forwardRef, type ReactNode } from "react";
+import { setUiLanguage } from "../i18n";
 import type { Auth, Game, GameView, Job, Plan, Status } from "../types";
 
 const { mocks } = vi.hoisted(() => ({
   mocks: {
+    setLanguage: vi.fn(),
     getStatus: vi.fn(),
     listGames: vi.fn(),
     getGame: vi.fn(),
@@ -234,6 +236,8 @@ const status: Status = {
   error: null,
 };
 beforeEach(() => {
+  setUiLanguage("en");
+  mocks.setLanguage.mockImplementation(async (language: "en" | "zh") => language);
   mocks.visible.mockReturnValue(true);
   mocks.getStatus.mockResolvedValue(status);
   mocks.listGames.mockResolvedValue([game]);
@@ -272,7 +276,7 @@ beforeEach(() => {
     error: null,
     source: null,
     auto_check: true,
-    source_label: "更新来源尚未配置",
+    source_label: "No update source configured",
   });
   mocks.getImportDirectory.mockResolvedValue("/home/deck/Downloads");
 });
@@ -283,12 +287,12 @@ afterEach(() => {
 });
 async function selectGame(): Promise<void> {
   fireEvent.click(
-    await screen.findByRole("button", { name: "展开游戏列表（1）" }),
+    await screen.findByRole("button", { name: "Expand game list (1)" }),
   );
   await act(async () => {
-    fireEvent.click(screen.getByRole("button", { name: "选择 Resident Evil 4" }));
+    fireEvent.click(screen.getByRole("button", { name: "Select Resident Evil 4" }));
   });
-  await screen.findByText("当前游戏：Resident Evil 4");
+  await screen.findByText("Current game: Resident Evil 4");
 }
 
 export { mocks, auth, game, gameView, job, plan, status, selectGame };

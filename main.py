@@ -12,6 +12,8 @@ import decky
 sys.path.insert(0, str(Path(__file__).resolve().parent / "py_modules"))
 
 from decky_mods.errors import ModsError  # noqa: E402
+from decky_mods.i18n import localize, tr  # noqa: E402
+from decky_mods.i18n import set_language as select_language  # noqa: E402
 from decky_mods.nxm import NxmHandler  # noqa: E402
 from decky_mods.service import Service  # noqa: E402
 
@@ -44,7 +46,9 @@ class Plugin:
             if self._closing:
                 return
             if os.geteuid() == 0:
-                raise ModsError("DeckyMods 应以普通 Deck 用户运行，请检查完整 ZIP 的无 root 标记")
+                raise ModsError(
+                    tr("DeckyMods 应以普通 Deck 用户运行，请检查完整 ZIP 的无 root 标记")
+                )
             home = Path(getattr(decky, "DECKY_USER_HOME", pwd.getpwuid(os.getuid()).pw_dir))
             construction = asyncio.create_task(
                 asyncio.to_thread(
@@ -71,7 +75,7 @@ class Plugin:
         except ModsError as error:
             self.initial_error = str(error)
         except Exception:
-            self.initial_error = "插件初始化失败，请检查安装包、普通用户权限及私有设置目录"
+            self.initial_error = tr("插件初始化失败，请检查安装包、普通用户权限及私有设置目录")
         finally:
             if service is not None:
                 try:
@@ -79,7 +83,7 @@ class Plugin:
                     if self._uninstall_requested:
                         await self._uninstall()
                 except Exception:
-                    self.initial_error = "插件协议关联未能恢复，请重新加载插件后重试"
+                    self.initial_error = tr("插件协议关联未能恢复，请重新加载插件后重试")
                 finally:
                     try:
                         _, cancelled = await self._finish_worker(
@@ -88,7 +92,7 @@ class Plugin:
                         if cancelled:
                             raise asyncio.CancelledError
                     except Exception:
-                        self.initial_error = "插件初始化资源未能关闭，请重新加载插件后重试"
+                        self.initial_error = tr("插件初始化资源未能关闭，请重新加载插件后重试")
 
     async def _receive(self) -> None:
         while True:
@@ -102,7 +106,7 @@ class Plugin:
                     self.service.error = str(error)
             except Exception:
                 if self.service:
-                    self.service.error = "下载接收暂不可用；请检查设置或使用本地压缩包导入"
+                    self.service.error = tr("下载接收暂不可用；请检查设置或使用本地压缩包导入")
             await asyncio.sleep(2)
 
     async def _unload(self) -> None:
@@ -127,18 +131,29 @@ class Plugin:
 
     async def _call(self, method: str, *args) -> dict:
         if self._closing:
-            return {"ok": False, "error": "插件已卸载，请重新打开插件后重试"}
+            return localize({"ok": False, "error": tr("插件已卸载，请重新打开插件后重试")})
         if self.service is None:
-            return {"ok": False, "error": self.initial_error or "插件正在初始化，请稍后重试"}
+            return localize(
+                {"ok": False, "error": self.initial_error or tr("插件正在初始化，请稍后重试")}
+            )
         try:
-            return {
-                "ok": True,
-                "data": await asyncio.to_thread(getattr(self.service, method), *args),
-            }
+            return localize(
+                {
+                    "ok": True,
+                    "data": await asyncio.to_thread(getattr(self.service, method), *args),
+                }
+            )
         except ModsError as error:
-            return {"ok": False, "error": str(error)}
+            return localize({"ok": False, "error": str(error)})
         except Exception:
-            return {"ok": False, "error": "操作未完成，请检查磁盘、权限和网络后重试；请勿删除备份"}
+            return localize(
+                {"ok": False, "error": tr("操作未完成，请检查磁盘、权限和网络后重试；请勿删除备份")}
+            )
+
+    async def set_language(self, language: str) -> dict:
+        # Available before Service construction finishes, so the frontend can
+        # select its console locale before rendering startup or cached errors.
+        return {"ok": True, "data": select_language(language)}
 
     async def get_status(self) -> dict:
         return await self._call("get_status")

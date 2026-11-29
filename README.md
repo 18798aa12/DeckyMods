@@ -8,6 +8,12 @@ SteamOS / Steam Deck 上的 Decky MOD 管理插件。当前版本 **0.3.1，安�
 
 默认显示所有已安装的 Steam 游戏，另有可选的“只显示生化危机”筛选。生化危机目录覆盖 RE0 至 RE9 的 13 款 Steam 作品，包括 HD、重制版与启示录。提供 MOD 查询/导入、安装预览、冲突确认、启用、禁用、卸载、前置状态和中断恢复。
 
+## Language / 语言
+
+启动时跟随 Steam 界面语言：中文语言环境保留原始中文，其他语言及无法识别的语言使用英文。界面与后端完成语言同步后才加载账户、游戏和 MOD 面板。修改 Steam 界面语言后请重新加载插件；游戏名称、用户输入、路径和外部来源说明保持原样。
+
+At startup, Chinese Steam locales use the original Chinese text; every other or unknown locale uses English. The frontend confirms the same language with the backend before loading data panels. Reload the plugin after changing Steam's interface language. Game/mod titles, user input, paths, and externally fetched descriptions remain unchanged. See [localization details](docs/LOCALIZATION.md).
+
 ## 游戏覆盖范围
 
 目录现有 **145 款 Steam 游戏、100 个系列**，本轮新增 **113 款游戏的 244 条分版本安装路线**。研究优先覆盖常见 MOD 生态，逐项出处见 [安装方式研究](docs/INSTALL_METHODS.md)。其中包括 13 款生化危机 PC 游戏。另扫描已登记 Steam 游戏库中的其他已安装游戏，跳过 Proton、Steam Linux Runtime 等运行工具。未收录作品使用本地压缩包和显式根目录安装，不会猜测 Nexus 游戏域名或专用适配。识别目录不等于所有游戏都可以自动安装：
